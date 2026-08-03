@@ -6,7 +6,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { useAuth } from "@/hooks/useAuth";
 import { LocationProvider } from "@/hooks/useSelectedLocation";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isLoading, isAuthenticated } = useAuth();
 
