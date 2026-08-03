@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
-    "dev:all": "concurrently -n backend,frontend -c blue,cyan \"npm run dev --prefix ../server\" \"npm run dev\"",
+    "dev:all": "concurrently -n backend,frontend -c blue,cyan \"npm run dev --prefix ../server-v2\" \"npm run dev\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
