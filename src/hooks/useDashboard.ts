@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "./useAuth";
+import { useSelectedLocation } from "./useSelectedLocation";
 
 export interface DashboardKPIs {
   totalItems: number;
@@ -49,11 +50,12 @@ export interface DashboardData {
 
 export function useDashboard() {
   const { user, isAuthenticated, isElevated } = useAuth();
+  const { selectedLocationId, isReady: locationReady } = useSelectedLocation();
 
   const { data, isLoading, isFetching } = trpc.report.dashboardData.useQuery(
-    { includeValuation: isElevated },
+    { includeValuation: isElevated, location_id: selectedLocationId ?? undefined },
     {
-      enabled: isAuthenticated,
+      enabled: isAuthenticated && locationReady,
       refetchOnWindowFocus: false,
       staleTime: 5 * 60 * 1000,
       placeholderData: (prev) => prev,

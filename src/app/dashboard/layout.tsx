@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { LocationProvider } from "@/hooks/useSelectedLocation";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -24,9 +25,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen bg-zinc-950">
-      <Sidebar />
-      <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
-    </div>
+    <LocationProvider>
+      <div className="flex min-h-screen bg-zinc-950">
+        <Sidebar />
+        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </LocationProvider>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { LocationSwitcher } from "./LocationSwitcher";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -52,6 +53,8 @@ export function Sidebar() {
           </div>
         </Link>
       </div>
+
+      <LocationSwitcher />
 
       {/* Navigation */}
       <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
