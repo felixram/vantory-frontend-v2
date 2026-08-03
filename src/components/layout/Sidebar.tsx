@@ -86,7 +86,7 @@ export function Sidebar() {
                   className={cn(
                     "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-200",
                     active
-                      ? "bg-cyan-500/20 text-cyan-400"
+                      ? "bg-cyan-500/20 text-cyan-400 ring-1 ring-inset ring-cyan-500/25"
                       : "bg-zinc-800/50 text-zinc-500 group-hover:bg-zinc-800 group-hover:text-zinc-300"
                   )}
                 >
@@ -113,8 +113,12 @@ export function Sidebar() {
 
         {user && (
           <div className="mb-3 flex items-center gap-3 rounded-lg p-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-800 to-zinc-900 text-sm font-bold text-white ring-2 ring-zinc-800">
-              {user.name?.charAt(0).toUpperCase() || "U"}
+            <div className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center">
+              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
+              <div className="absolute inset-[1px] rounded-[11px] bg-zinc-900" />
+              <span className="relative font-mono text-sm font-bold text-cyan-300">
+                {user.name?.charAt(0).toUpperCase() || "U"}
+              </span>
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium capitalize text-white">{user.name}</p>

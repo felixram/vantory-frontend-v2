@@ -15,6 +15,10 @@ interface KPICardProps {
 export function KPICard({ title, value, icon: Icon, change }: KPICardProps) {
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-6 transition-colors duration-200 hover:border-cyan-500/20">
+      {/* Hairline accent — matches the login/landing glass-card signature */}
+      <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
+
       {/* Icon watermark */}
       <div className="pointer-events-none absolute -right-2 -top-2 opacity-[0.06] transition-opacity duration-200 group-hover:opacity-[0.1]">
         <Icon className="h-16 w-16 text-cyan-400" />
@@ -24,7 +28,7 @@ export function KPICard({ title, value, icon: Icon, change }: KPICardProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-500">
           {title}
         </p>
-        <p className="mt-4 font-mono text-3xl font-bold tracking-tight text-white">
+        <p className="mt-4 bg-gradient-to-r from-cyan-400 via-cyan-300 to-cyan-500 bg-clip-text font-mono text-3xl font-bold tracking-tight text-transparent tabular-nums">
           {value}
         </p>
 

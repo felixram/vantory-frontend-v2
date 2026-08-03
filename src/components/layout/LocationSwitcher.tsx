@@ -42,11 +42,13 @@ export function LocationSwitcher() {
   if (isLocked) {
     return (
       <div className="border-b border-zinc-800/60 p-3">
-        <div className="flex items-center gap-2.5 rounded-lg border border-cyan-500/20 bg-cyan-500/[0.05] px-3 py-2.5">
-          <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-cyan-500/20">
+        <div className="relative flex items-center gap-2.5 overflow-hidden rounded-lg border border-cyan-500/20 bg-cyan-500/[0.05] px-3 py-2.5">
+          <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/25 to-transparent" />
+          <div className="relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-cyan-500/20">
             <MapPin className="h-3 w-3 text-cyan-400" />
           </div>
-          <span className="truncate text-xs font-medium text-cyan-300">
+          <span className="relative truncate text-xs font-medium text-cyan-300">
             {currentLocationName || "No location assigned"}
           </span>
         </div>
@@ -58,9 +60,11 @@ export function LocationSwitcher() {
     <div ref={containerRef} className="relative border-b border-zinc-800/60 p-3">
       <button
         onClick={() => setIsOpen((v) => !v)}
-        className="group flex w-full items-center gap-2.5 rounded-lg border border-cyan-500/20 bg-cyan-500/[0.05] px-3 py-2.5 transition-colors duration-150 hover:border-cyan-500/30 hover:bg-cyan-500/[0.08]"
+        className="group relative flex w-full items-center gap-2.5 overflow-hidden rounded-lg border border-cyan-500/20 bg-cyan-500/[0.05] px-3 py-2.5 transition-all duration-150 hover:border-cyan-500/30 hover:bg-cyan-500/[0.08] hover:shadow-[0_4px_16px_-8px_rgba(34,211,238,0.35)]"
       >
-        <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-cyan-500/20">
+        <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/25 to-transparent" />
+        <div className="relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-cyan-500/20">
           {isAll ? (
             <Building2 className="h-3 w-3 text-cyan-400" />
           ) : (
