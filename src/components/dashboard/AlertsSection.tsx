@@ -37,8 +37,14 @@ export function AlertsSection({ critical, warning }: { critical: DashboardAlert[
           style={{ animationDelay: `${index * 60}ms` }}
           className="flex gap-3 rounded-lg border border-rose-500/20 bg-gradient-to-r from-rose-500/[0.08] to-transparent p-3 transition-colors duration-150 hover:border-rose-500/30 md:animate-in md:fade-in md:slide-in-from-right-2 md:fill-mode-both"
         >
-          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-rose-500/20">
-            <AlertTriangle className="h-4 w-4 text-rose-400" />
+          <div className="relative flex-shrink-0">
+            <div
+              className="absolute inset-0 hidden rounded-full bg-rose-500/30 md:block md:animate-ping"
+              style={{ animationDuration: "2s" }}
+            />
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/20">
+              <AlertTriangle className="h-4 w-4 text-rose-400" />
+            </div>
           </div>
           <div className="min-w-0 flex-1 py-0.5">
             <span className="mb-1 inline-block rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-400">
