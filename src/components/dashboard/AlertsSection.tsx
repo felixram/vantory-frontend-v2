@@ -34,7 +34,8 @@ export function AlertsSection({ critical, warning }: { critical: DashboardAlert[
       {visibleCritical.map((alert, index) => (
         <div
           key={`critical-${index}`}
-          className="flex gap-3 rounded-lg border border-rose-500/20 bg-gradient-to-r from-rose-500/[0.08] to-transparent p-3 transition-colors duration-150 hover:border-rose-500/30"
+          style={{ animationDelay: `${index * 60}ms` }}
+          className="flex gap-3 rounded-lg border border-rose-500/20 bg-gradient-to-r from-rose-500/[0.08] to-transparent p-3 transition-colors duration-150 hover:border-rose-500/30 md:animate-in md:fade-in md:slide-in-from-right-2 md:fill-mode-both"
         >
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-rose-500/20">
             <AlertTriangle className="h-4 w-4 text-rose-400" />
@@ -51,7 +52,8 @@ export function AlertsSection({ critical, warning }: { critical: DashboardAlert[
       {visibleWarning.map((alert, index) => (
         <div
           key={`warning-${index}`}
-          className="flex gap-3 rounded-lg border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.06] to-transparent p-3 transition-colors duration-150 hover:border-amber-500/30"
+          style={{ animationDelay: `${(visibleCritical.length + index) * 60}ms` }}
+          className="flex gap-3 rounded-lg border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.06] to-transparent p-3 transition-colors duration-150 hover:border-amber-500/30 md:animate-in md:fade-in md:slide-in-from-right-2 md:fill-mode-both"
         >
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-amber-500/15">
             <AlertCircle className="h-4 w-4 text-amber-400" />

@@ -10,11 +10,15 @@ interface KPICardProps {
     label: string;
     isPositive: boolean;
   };
+  index?: number;
 }
 
-export function KPICard({ title, value, icon: Icon, change }: KPICardProps) {
+export function KPICard({ title, value, icon: Icon, change, index = 0 }: KPICardProps) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-6 transition-colors duration-200 hover:border-cyan-500/20">
+    <div
+      style={{ animationDelay: `${index * 80}ms` }}
+      className="group relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-6 transition-colors duration-200 hover:border-cyan-500/20 md:animate-in md:fade-in md:slide-in-from-bottom-4 md:fill-mode-both"
+    >
       {/* Hairline accent — matches the login/landing glass-card signature */}
       <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />

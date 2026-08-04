@@ -31,7 +31,8 @@ export function TopItemsList({ items }: { items: TopItem[] }) {
         return (
           <div
             key={item.productId}
-            className="group flex items-center gap-4 rounded-lg px-3 py-3 transition-colors duration-150 hover:bg-zinc-800/40"
+            style={{ animationDelay: `${index * 60}ms` }}
+            className="group flex items-center gap-4 rounded-lg px-3 py-3 transition-colors duration-150 hover:bg-zinc-800/40 md:animate-in md:fade-in md:slide-in-from-left-2 md:fill-mode-both"
           >
             <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-zinc-800/80 font-mono text-sm font-bold text-zinc-500 transition-colors group-hover:bg-cyan-500/10 group-hover:text-cyan-400">
               {index + 1}

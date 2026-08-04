@@ -62,6 +62,7 @@ export default function DashboardPage() {
         ) : (
           <>
             <KPICard
+              index={0}
               title="Total Items"
               value={kpis.totalItems.toLocaleString()}
               icon={Package}
@@ -72,6 +73,7 @@ export default function DashboardPage() {
               }
             />
             <KPICard
+              index={1}
               title="Active Suppliers"
               value={kpis.activeSuppliers.toLocaleString()}
               icon={Truck}
@@ -82,6 +84,7 @@ export default function DashboardPage() {
               }
             />
             <KPICard
+              index={2}
               title="Total Orders"
               value={kpis.totalOrders.toLocaleString()}
               icon={FileText}
@@ -92,6 +95,7 @@ export default function DashboardPage() {
               }
             />
             <KPICard
+              index={3}
               title="Stock Value"
               value={isAdmin && kpis.orderValue !== undefined ? formatCurrency(kpis.orderValue) : "—"}
               icon={TrendingUp}
@@ -109,10 +113,10 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            <DashboardPanel title="Monthly Orders" subtitle="Order volume over the last 6 months" icon={BarChart3}>
+            <DashboardPanel index={4} title="Monthly Orders" subtitle="Order volume over the last 6 months" icon={BarChart3}>
               <MonthlyOrdersChart data={data.monthlyOrders} />
             </DashboardPanel>
-            <DashboardPanel title="Inventory by Category" subtitle="Distribution of items across categories" icon={PieChart}>
+            <DashboardPanel index={5} title="Inventory by Category" subtitle="Distribution of items across categories" icon={PieChart}>
               <CategoryPieChart data={data.categoryDistribution} />
             </DashboardPanel>
           </>
@@ -127,10 +131,11 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            <DashboardPanel title="Top Items" subtitle="Most frequently ordered items" icon={TrendingUp}>
+            <DashboardPanel index={6} title="Top Items" subtitle="Most frequently ordered items" icon={TrendingUp}>
               <TopItemsList items={data.topItems} />
             </DashboardPanel>
             <DashboardPanel
+              index={7}
               title="Alerts & Notifications"
               subtitle="Important updates and low stock alerts"
               icon={Bell}
