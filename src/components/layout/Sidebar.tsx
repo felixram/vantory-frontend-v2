@@ -25,7 +25,11 @@ const navLinks = [
   { href: "/reports", label: "Reports", icon: BarChart3 },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  onNavigate?: () => void;
+}
+
+export function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout, isElevated } = useAuth();
@@ -39,7 +43,7 @@ export function Sidebar() {
 
       {/* Header */}
       <div className="relative flex-shrink-0 border-b border-zinc-800/60 p-6">
-        <Link href="/dashboard" className="flex items-center gap-3">
+        <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3">
           <div className="relative flex h-10 w-10 items-center justify-center">
             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
             <div className="absolute inset-[1px] rounded-[11px] bg-zinc-950" />
@@ -67,6 +71,7 @@ export function Sidebar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={onNavigate}
                 className={cn(
                   "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200",
                   active

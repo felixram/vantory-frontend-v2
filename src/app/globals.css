@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "tailwindcss-animate";
 
 @theme inline {
   --font-sans: var(--font-work-sans), system-ui, -apple-system, sans-serif;
@@ -15,46 +16,6 @@ html {
 
 body {
   font-family: var(--font-sans);
-}
-
-/*
- * Small entrance-animation utilities (hand-rolled — v2 has no
- * tailwindcss-animate/tw-animate-css). Only the handful of effects
- * actually used across the app: animate-in, fade-in, slide-in-from-*,
- * fill-mode-both. Usage sites gate these behind md: (or leave them
- * unprefixed for marketing/auth pages, which are allowed full-width
- * motion) — the utilities themselves don't know about that, they just
- * make the class names real.
- */
-@keyframes enter {
-  from {
-    opacity: var(--tw-enter-opacity, 1);
-    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0);
-  }
-}
-
-@utility animate-in {
-  animation: enter 500ms both;
-}
-
-@utility fade-in {
-  --tw-enter-opacity: 0;
-}
-
-@utility slide-in-from-bottom-4 {
-  --tw-enter-translate-y: 1rem;
-}
-
-@utility slide-in-from-left-2 {
-  --tw-enter-translate-x: -0.5rem;
-}
-
-@utility slide-in-from-right-2 {
-  --tw-enter-translate-x: 0.5rem;
-}
-
-@utility fill-mode-both {
-  animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
