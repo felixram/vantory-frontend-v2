@@ -19,7 +19,12 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 }
 
 export function MonthlyOrdersChart({ data }: { data: MonthlyOrder[] }) {
-  if (data.length === 0) {
+  // The backend always zero-fills all 6 months, so `data` is never actually
+  // empty — check whether there's any real order activity in the window
+  // instead of array length.
+  const hasData = data.some((d) => d.orders > 0);
+
+  if (!hasData) {
     return (
       <div className="flex h-[250px] items-center justify-center">
         <div className="text-center">
