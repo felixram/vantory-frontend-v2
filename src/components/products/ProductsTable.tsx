@@ -1,5 +1,6 @@
 import { Package } from "lucide-react";
 import type { RouterOutputs } from "@/lib/trpc";
+import { ProductRowActions } from "./ProductRowActions";
 
 type Product = RouterOutputs["product"]["getAll"]["products"][number];
 
@@ -17,53 +18,79 @@ function formatSellingPrice(prices: Product["calculatedPrices"]) {
   return `$${entered.price.toFixed(2)} / ${entered.unit_name}`;
 }
 
+const HEAD_CELL = "overflow-hidden py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500";
+const CELL = "py-3";
+
 export function ProductsTable({ products }: { products: Product[] }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80">
       <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-zinc-800/60">
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">SKU</th>
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">Name</th>
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">Category</th>
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">Supplier</th>
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">Cost Price</th>
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500">Selling Price</th>
+      <table className="w-full table-fixed text-left text-sm">
+        <thead>
+          <tr className="border-b border-zinc-800/60">
+            <th className={`hidden pl-5 pr-3 lg:table-cell lg:w-28 ${HEAD_CELL}`}>SKU</th>
+            <th className={`w-[38%] pl-3 pr-3 sm:w-[30%] sm:pl-5 md:w-1/4 ${HEAD_CELL}`}>Name</th>
+            <th className={`truncate px-3 ${HEAD_CELL}`}>Category</th>
+            <th className={`truncate px-3 ${HEAD_CELL}`}>Supplier</th>
+            <th className={`hidden px-3 sm:table-cell sm:w-28 ${HEAD_CELL}`}>Cost Price</th>
+            <th className={`hidden px-3 lg:table-cell lg:w-28 ${HEAD_CELL}`}>Selling Price</th>
+            <th className="w-12 pl-3 pr-3 sm:pr-5" />
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <tr
+              key={product.id}
+              className="border-b border-zinc-800/40 transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/30"
+            >
+              <td className={`hidden pl-5 pr-3 font-mono text-xs text-zinc-500 lg:table-cell ${CELL}`}>
+                {product.sku || "—"}
+              </td>
+              <td className={`pl-3 pr-3 sm:pl-5 ${CELL}`}>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate font-medium text-white" title={product.name}>
+                    {product.name}
+                  </span>
+                  <span
+                    className="truncate font-mono text-[11px] text-zinc-600 lg:hidden"
+                    title={product.sku || undefined}
+                  >
+                    {product.sku || "—"}
+                  </span>
+                </div>
+              </td>
+              <td className={`px-3 ${CELL}`}>
+                {product.category ? (
+                  <span
+                    className="block max-w-full truncate rounded-lg border border-zinc-700/60 bg-zinc-800/50 px-2.5 py-0.5 text-xs font-medium text-zinc-300"
+                    title={product.category.name}
+                  >
+                    {product.category.name}
+                  </span>
+                ) : (
+                  <span className="text-xs text-zinc-600">—</span>
+                )}
+              </td>
+              <td className={`px-3 text-zinc-400 ${CELL}`}>
+                <span className="block truncate" title={product.supplier?.name}>
+                  {product.supplier?.name ?? "—"}
+                </span>
+              </td>
+              <td className={`hidden px-3 font-mono text-xs text-zinc-300 tabular-nums sm:table-cell ${CELL}`}>
+                {formatPrice(product.calculatedPrices)}
+              </td>
+              <td className={`hidden px-3 font-mono text-xs text-cyan-300 tabular-nums lg:table-cell ${CELL}`}>
+                {formatSellingPrice(product.calculatedPrices)}
+              </td>
+              <td className="py-2 pl-3 pr-3 sm:pr-5">
+                <ProductRowActions />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {products.map((product) => (
-              <tr
-                key={product.id}
-                className="border-b border-zinc-800/40 transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/30"
-              >
-                <td className="px-5 py-3 font-mono text-xs text-zinc-500">{product.sku || "—"}</td>
-                <td className="px-5 py-3 font-medium text-white">{product.name}</td>
-                <td className="px-5 py-3">
-                  {product.category ? (
-                    <span className="inline-flex items-center rounded-lg border border-zinc-700/60 bg-zinc-800/50 px-2.5 py-0.5 text-xs font-medium text-zinc-300">
-                      {product.category.name}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-zinc-600">—</span>
-                  )}
-                </td>
-                <td className="px-5 py-3 text-zinc-400">{product.supplier?.name ?? "—"}</td>
-                <td className="px-5 py-3 font-mono text-xs text-zinc-300 tabular-nums">
-                  {formatPrice(product.calculatedPrices)}
-                </td>
-                <td className="px-5 py-3 font-mono text-xs text-cyan-300 tabular-nums">
-                  {formatSellingPrice(product.calculatedPrices)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
