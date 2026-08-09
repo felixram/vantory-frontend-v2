@@ -12,12 +12,16 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { trpc } from "@/lib/trpc";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useAuth } from "@/hooks/useAuth";
+
+type AuditLog = RouterOutputs["product"]["getAuditLog"]["logs"][number];
 
 // Mirrors PRODUCT_RESTORE_WINDOW_MS in server-v2's purgeExpiredProducts.ts —
 // server-v2 is a separate deployable, so this can't be imported directly.
 const RESTORE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const AUDIT_PAGE_SIZE = 20;
 
 function formatDuration(ms: number) {
   const totalMinutes = Math.max(0, Math.round(ms / 60_000));
@@ -28,14 +32,76 @@ function formatDuration(ms: number) {
   return `${hours}h ${minutes}m`;
 }
 
+function formatRelative(date: Date, now: number) {
+  const elapsed = now - date.getTime();
+  if (elapsed < RESTORE_WINDOW_MS) return `${formatDuration(elapsed)} ago`;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function ActionBadge({ action }: { action: string }) {
+  const isDeleted = action === "deleted";
+  return (
+    <span
+      className={`inline-flex flex-shrink-0 items-center rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1 ring-inset ${
+        isDeleted
+          ? "bg-rose-500/10 text-rose-400 ring-rose-500/25"
+          : "bg-cyan-500/10 text-cyan-400 ring-cyan-500/25"
+      }`}
+    >
+      {isDeleted ? "Deleted" : "Restored"}
+    </span>
+  );
+}
+
 export function RecentlyDeletedDialog() {
   const { isElevated } = useAuth();
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"restorable" | "activity">("restorable");
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const router = useRouter();
+  const utils = trpc.useUtils();
 
   const { data, isLoading } = trpc.product.getDeleted.useQuery(undefined, { enabled: open });
-  const utils = trpc.useUtils();
+
+  // First page comes from a normal query; "Load more" fetches subsequent
+  // pages imperatively and appends them — avoids accumulating pages via a
+  // setState-in-effect, which cascades an extra render on every page load.
+  const [extraAuditLogs, setExtraAuditLogs] = useState<AuditLog[]>([]);
+  const [isLoadingMoreAudit, setIsLoadingMoreAudit] = useState(false);
+  // Only tracks whether the *last "Load more" page* was partial; when no
+  // extra pages have been loaded yet, hasMoreAuditLogs is derived below from
+  // the first page's own size instead.
+  const [lastExtraPageWasFull, setLastExtraPageWasFull] = useState(true);
+  const { data: firstAuditPage, isLoading: isAuditLoading } = trpc.product.getAuditLog.useQuery(
+    { limit: AUDIT_PAGE_SIZE, offset: 0 },
+    { enabled: open && activeTab === "activity" }
+  );
+  const auditLogs = [...(firstAuditPage?.logs ?? []), ...extraAuditLogs];
+  const hasMoreAuditLogs =
+    extraAuditLogs.length > 0 ? lastExtraPageWasFull : (firstAuditPage?.logs.length ?? 0) === AUDIT_PAGE_SIZE;
+
+  async function handleLoadMoreAudit() {
+    setIsLoadingMoreAudit(true);
+    try {
+      const page = await utils.client.product.getAuditLog.query({
+        limit: AUDIT_PAGE_SIZE,
+        offset: auditLogs.length,
+      });
+      setExtraAuditLogs((prev) => [...prev, ...page.logs]);
+      setLastExtraPageWasFull(page.logs.length === AUDIT_PAGE_SIZE);
+    } finally {
+      setIsLoadingMoreAudit(false);
+    }
+  }
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      setActiveTab("restorable");
+      setExtraAuditLogs([]);
+      setLastExtraPageWasFull(true);
+    }
+  }
 
   // Date.now() is impure, so it's captured via a lazy initializer (allowed,
   // runs once) instead of being called directly during render; the interval
@@ -51,6 +117,7 @@ export function RecentlyDeletedDialog() {
     onSuccess: () => {
       toast.success("Product restored");
       utils.product.getDeleted.invalidate();
+      utils.product.getAuditLog.invalidate();
       router.refresh();
       setRestoringId(null);
     },
@@ -70,7 +137,7 @@ export function RecentlyDeletedDialog() {
   const products = data?.products ?? [];
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <button className="flex flex-shrink-0 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors duration-150 hover:bg-zinc-800 hover:text-white">
           <RotateCcw className="h-4 w-4" />
@@ -93,44 +160,94 @@ export function RecentlyDeletedDialog() {
           </div>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {isLoading ? (
-            <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
-          ) : products.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-500">Nothing here right now</p>
-          ) : (
-            <ul className="space-y-2 pb-1">
-              {products.map((product) => {
-                const deletedAt = new Date(product.deletedAt as unknown as string);
-                const elapsed = now - deletedAt.getTime();
-                const remaining = RESTORE_WINDOW_MS - elapsed;
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as "restorable" | "activity")}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <TabsList className="flex-shrink-0">
+            <TabsTrigger value="restorable">Restorable</TabsTrigger>
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+          </TabsList>
 
-                return (
-                  <li
-                    key={product.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-white">{product.name}</p>
-                      <p className="text-xs text-zinc-500">
-                        {product.sku ? `${product.sku} · ` : ""}
-                        Deleted {formatDuration(elapsed)} ago · expires in {formatDuration(remaining)}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => handleRestore(product.id)}
-                      disabled={restoringId === product.id}
-                      className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-400 ring-1 ring-inset ring-cyan-500/25 transition-colors duration-150 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+          <TabsContent value="restorable" className="mt-3 min-h-0 flex-1 overflow-y-auto">
+            {isLoading ? (
+              <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
+            ) : products.length === 0 ? (
+              <p className="py-8 text-center text-sm text-zinc-500">Nothing here right now</p>
+            ) : (
+              <ul className="space-y-2 pb-1">
+                {products.map((product) => {
+                  const deletedAt = new Date(product.deletedAt as unknown as string);
+                  const elapsed = now - deletedAt.getTime();
+                  const remaining = RESTORE_WINDOW_MS - elapsed;
+
+                  return (
+                    <li
+                      key={product.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {restoringId === product.id ? "Restoring..." : "Restore"}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-white">{product.name}</p>
+                        <p className="text-xs text-zinc-500">
+                          {product.sku ? `${product.sku} · ` : ""}
+                          Deleted {formatDuration(elapsed)} ago · expires in {formatDuration(remaining)}
+                        </p>
+                        {product.deletedByName && (
+                          <p className="text-xs text-zinc-600">by {product.deletedByName}</p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleRestore(product.id)}
+                        disabled={restoringId === product.id}
+                        className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-400 ring-1 ring-inset ring-cyan-500/25 transition-colors duration-150 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {restoringId === product.id ? "Restoring..." : "Restore"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </TabsContent>
+
+          <TabsContent value="activity" className="mt-3 min-h-0 flex-1 overflow-y-auto">
+            {isAuditLoading && auditLogs.length === 0 ? (
+              <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
+            ) : auditLogs.length === 0 ? (
+              <p className="py-8 text-center text-sm text-zinc-500">No activity yet</p>
+            ) : (
+              <ul className="space-y-2 pb-1">
+                {auditLogs.map((log) => (
+                  <li key={log.id} className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-white">{log.productName}</p>
+                        <p className="text-xs text-zinc-500">
+                          {log.productSku ? `${log.productSku} · ` : ""}
+                          by {log.userName} · {formatRelative(new Date(log.createdAt as unknown as string), now)}
+                        </p>
+                      </div>
+                      <ActionBadge action={log.action} />
+                    </div>
+                  </li>
+                ))}
+                {hasMoreAuditLogs && (
+                  <li>
+                    <button
+                      onClick={handleLoadMoreAudit}
+                      disabled={isLoadingMoreAudit}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 py-2 text-xs font-medium text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isLoadingMoreAudit ? "Loading..." : "Load more"}
                     </button>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+                )}
+              </ul>
+            )}
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
