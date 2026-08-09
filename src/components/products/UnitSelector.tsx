@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { UnitConversion } from "@/lib/unitConversion";
 
@@ -61,7 +62,11 @@ export function UnitSelector({ value, onChange, conversions, onConversionsChange
 
   const handleAddCustomUnit = () => {
     const trimmed = customUnit.trim();
-    if (!trimmed || value.includes(trimmed)) return;
+    if (!trimmed) return;
+    if (value.some((u) => u.toLowerCase() === trimmed.toLowerCase())) {
+      toast.error(`"${trimmed}" is already added`);
+      return;
+    }
     onChange([...value, trimmed]);
     const isFirstUnit = conversions.length === 0;
     onConversionsChange([
