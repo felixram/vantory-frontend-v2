@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu } from "lucide-react";
+import { Toaster } from "sonner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +30,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <LocationProvider>
+      <Toaster theme="dark" richColors position="top-right" />
       <div className="flex min-h-screen bg-zinc-950">
         {/* Desktop sidebar — hidden on mobile */}
         <div className="hidden h-screen sticky top-0 md:block">

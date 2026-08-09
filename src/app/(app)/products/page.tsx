@@ -1,10 +1,11 @@
-import { Package, Plus } from "lucide-react";
+import { Package } from "lucide-react";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { ProductFilters } from "@/components/products/ProductFilters";
 import { ProductsTable, ProductsEmptyState } from "@/components/products/ProductsTable";
 import { ProductsPagination } from "@/components/products/ProductsPagination";
+import { AddProductDialog } from "@/components/products/AddProductDialog";
 
 const PAGE_SIZE = 20;
 
@@ -51,14 +52,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           </div>
         </div>
 
-        <button
-          disabled
-          title="Product creation is coming soon"
-          className="flex flex-shrink-0 items-center gap-2 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10 px-4 py-2.5 text-sm font-medium text-cyan-400 opacity-50 ring-1 ring-inset ring-cyan-500/25"
-        >
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">Add Product</span>
-        </button>
+        <AddProductDialog />
       </div>
 
       <ProductFilters search={search} category={category} supplier={supplier} />
