@@ -6,6 +6,7 @@ import { ProductFilters } from "@/components/products/ProductFilters";
 import { ProductsTable, ProductsEmptyState } from "@/components/products/ProductsTable";
 import { ProductsPagination } from "@/components/products/ProductsPagination";
 import { AddProductDialog } from "@/components/products/AddProductDialog";
+import { RecentlyDeletedDialog } from "@/components/products/RecentlyDeletedDialog";
 
 const PAGE_SIZE = 20;
 
@@ -52,7 +53,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           </div>
         </div>
 
-        <AddProductDialog />
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <RecentlyDeletedDialog />
+          <AddProductDialog />
+        </div>
       </div>
 
       <ProductFilters search={search} category={category} supplier={supplier} />

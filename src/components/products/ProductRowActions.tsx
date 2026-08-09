@@ -100,7 +100,7 @@ export function ProductRowActions({ product }: { product: Product }) {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete Product?"
-        description={`Delete "${product.name}"? This removes it from your catalog. This action cannot be undone.`}
+        description={`Delete "${product.name}"? This removes it from your catalog. You can restore it from "Recently Deleted" within 24 hours.`}
         destructive
         onConfirm={handleDelete}
         isLoading={deleteMutation.isPending}
