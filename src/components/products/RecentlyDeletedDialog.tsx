@@ -78,10 +78,10 @@ export function RecentlyDeletedDialog() {
         </button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-lg">
+      <DialogContent className="flex max-w-lg flex-col overflow-hidden">
         <div className="absolute left-0 right-0 top-0 h-px rounded-t-2xl bg-gradient-to-r from-transparent via-zinc-500/50 to-transparent" />
 
-        <DialogHeader>
+        <DialogHeader className="flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800">
               <Trash2 className="h-5 w-5 text-zinc-400" />
@@ -93,42 +93,44 @@ export function RecentlyDeletedDialog() {
           </div>
         </DialogHeader>
 
-        {isLoading ? (
-          <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
-        ) : products.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-500">Nothing here right now</p>
-        ) : (
-          <ul className="space-y-2">
-            {products.map((product) => {
-              const deletedAt = new Date(product.deletedAt as unknown as string);
-              const elapsed = now - deletedAt.getTime();
-              const remaining = RESTORE_WINDOW_MS - elapsed;
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {isLoading ? (
+            <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
+          ) : products.length === 0 ? (
+            <p className="py-8 text-center text-sm text-zinc-500">Nothing here right now</p>
+          ) : (
+            <ul className="space-y-2 pb-1">
+              {products.map((product) => {
+                const deletedAt = new Date(product.deletedAt as unknown as string);
+                const elapsed = now - deletedAt.getTime();
+                const remaining = RESTORE_WINDOW_MS - elapsed;
 
-              return (
-                <li
-                  key={product.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-white">{product.name}</p>
-                    <p className="text-xs text-zinc-500">
-                      {product.sku ? `${product.sku} · ` : ""}
-                      Deleted {formatDuration(elapsed)} ago · expires in {formatDuration(remaining)}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => handleRestore(product.id)}
-                    disabled={restoringId === product.id}
-                    className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-400 ring-1 ring-inset ring-cyan-500/25 transition-colors duration-150 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                return (
+                  <li
+                    key={product.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    {restoringId === product.id ? "Restoring..." : "Restore"}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">{product.name}</p>
+                      <p className="text-xs text-zinc-500">
+                        {product.sku ? `${product.sku} · ` : ""}
+                        Deleted {formatDuration(elapsed)} ago · expires in {formatDuration(remaining)}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleRestore(product.id)}
+                      disabled={restoringId === product.id}
+                      className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-400 ring-1 ring-inset ring-cyan-500/25 transition-colors duration-150 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {restoringId === product.id ? "Restoring..." : "Restore"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
