@@ -24,11 +24,17 @@ function Soon() {
 export function ProductRowActions({ product }: { product: Product }) {
   const { isElevated } = useAuth();
   const router = useRouter();
+  const utils = trpc.useUtils();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const deleteMutation = trpc.product.delete.useMutation({
     onSuccess: () => {
       toast.success("Product deleted");
+      // Keeps the Recently Deleted dialog's Restorable/Activity tabs correct
+      // if it's already open elsewhere on the page, mirroring restore's own
+      // invalidation in RecentlyDeletedDialog.tsx.
+      utils.product.getDeleted.invalidate();
+      utils.product.getAuditLog.invalidate();
       router.refresh();
     },
     onError: (error) => {

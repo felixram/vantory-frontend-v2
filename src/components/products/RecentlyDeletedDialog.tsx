@@ -53,6 +53,69 @@ function ActionBadge({ action }: { action: string }) {
   );
 }
 
+/**
+ * Owns "Load more" pagination state for the Activity tab. Keyed by the
+ * parent on the first page's leading entry id, so if page 1 grows a new
+ * entry (a delete/restore anywhere invalidates it — including from
+ * ProductRowActions.tsx, a different component instance), React remounts
+ * this component and the pagination state resets cleanly instead of the
+ * old "page 2" data landing at the wrong offset and duplicating a row.
+ */
+function ActivityLog({ firstPageLogs, now }: { firstPageLogs: AuditLog[]; now: number }) {
+  const utils = trpc.useUtils();
+  const [extraLogs, setExtraLogs] = useState<AuditLog[]>([]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastPageWasFull, setLastPageWasFull] = useState(true);
+
+  const logs = [...firstPageLogs, ...extraLogs];
+  const hasMore = extraLogs.length > 0 ? lastPageWasFull : firstPageLogs.length === AUDIT_PAGE_SIZE;
+
+  async function handleLoadMore() {
+    setIsLoadingMore(true);
+    try {
+      const page = await utils.client.product.getAuditLog.query({ limit: AUDIT_PAGE_SIZE, offset: logs.length });
+      setExtraLogs((prev) => [...prev, ...page.logs]);
+      setLastPageWasFull(page.logs.length === AUDIT_PAGE_SIZE);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
+  if (logs.length === 0) {
+    return <p className="py-8 text-center text-sm text-zinc-500">No activity yet</p>;
+  }
+
+  return (
+    <ul className="space-y-2 pb-1">
+      {logs.map((log) => (
+        <li key={log.id} className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-white">{log.productName}</p>
+              <p className="text-xs text-zinc-500">
+                {log.productSku ? `${log.productSku} · ` : ""}
+                by {log.userName} · {formatRelative(new Date(log.createdAt as unknown as string), now)}
+              </p>
+            </div>
+            <ActionBadge action={log.action} />
+          </div>
+        </li>
+      ))}
+      {hasMore && (
+        <li>
+          <button
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 py-2 text-xs font-medium text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isLoadingMore ? "Loading..." : "Load more"}
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+}
+
 export function RecentlyDeletedDialog() {
   const { isElevated } = useAuth();
   const [open, setOpen] = useState(false);
@@ -63,43 +126,15 @@ export function RecentlyDeletedDialog() {
 
   const { data, isLoading } = trpc.product.getDeleted.useQuery(undefined, { enabled: open });
 
-  // First page comes from a normal query; "Load more" fetches subsequent
-  // pages imperatively and appends them — avoids accumulating pages via a
-  // setState-in-effect, which cascades an extra render on every page load.
-  const [extraAuditLogs, setExtraAuditLogs] = useState<AuditLog[]>([]);
-  const [isLoadingMoreAudit, setIsLoadingMoreAudit] = useState(false);
-  // Only tracks whether the *last "Load more" page* was partial; when no
-  // extra pages have been loaded yet, hasMoreAuditLogs is derived below from
-  // the first page's own size instead.
-  const [lastExtraPageWasFull, setLastExtraPageWasFull] = useState(true);
   const { data: firstAuditPage, isLoading: isAuditLoading } = trpc.product.getAuditLog.useQuery(
     { limit: AUDIT_PAGE_SIZE, offset: 0 },
     { enabled: open && activeTab === "activity" }
   );
-  const auditLogs = [...(firstAuditPage?.logs ?? []), ...extraAuditLogs];
-  const hasMoreAuditLogs =
-    extraAuditLogs.length > 0 ? lastExtraPageWasFull : (firstAuditPage?.logs.length ?? 0) === AUDIT_PAGE_SIZE;
-
-  async function handleLoadMoreAudit() {
-    setIsLoadingMoreAudit(true);
-    try {
-      const page = await utils.client.product.getAuditLog.query({
-        limit: AUDIT_PAGE_SIZE,
-        offset: auditLogs.length,
-      });
-      setExtraAuditLogs((prev) => [...prev, ...page.logs]);
-      setLastExtraPageWasFull(page.logs.length === AUDIT_PAGE_SIZE);
-    } finally {
-      setIsLoadingMoreAudit(false);
-    }
-  }
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (!next) {
       setActiveTab("restorable");
-      setExtraAuditLogs([]);
-      setLastExtraPageWasFull(true);
     }
   }
 
@@ -213,38 +248,14 @@ export function RecentlyDeletedDialog() {
           </TabsContent>
 
           <TabsContent value="activity" className="mt-3 min-h-0 flex-1 overflow-y-auto">
-            {isAuditLoading && auditLogs.length === 0 ? (
+            {isAuditLoading && !firstAuditPage ? (
               <p className="py-8 text-center text-sm text-zinc-500">Loading...</p>
-            ) : auditLogs.length === 0 ? (
-              <p className="py-8 text-center text-sm text-zinc-500">No activity yet</p>
             ) : (
-              <ul className="space-y-2 pb-1">
-                {auditLogs.map((log) => (
-                  <li key={log.id} className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">{log.productName}</p>
-                        <p className="text-xs text-zinc-500">
-                          {log.productSku ? `${log.productSku} · ` : ""}
-                          by {log.userName} · {formatRelative(new Date(log.createdAt as unknown as string), now)}
-                        </p>
-                      </div>
-                      <ActionBadge action={log.action} />
-                    </div>
-                  </li>
-                ))}
-                {hasMoreAuditLogs && (
-                  <li>
-                    <button
-                      onClick={handleLoadMoreAudit}
-                      disabled={isLoadingMoreAudit}
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 py-2 text-xs font-medium text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isLoadingMoreAudit ? "Loading..." : "Load more"}
-                    </button>
-                  </li>
-                )}
-              </ul>
+              <ActivityLog
+                key={firstAuditPage?.logs[0]?.id ?? "empty"}
+                firstPageLogs={firstAuditPage?.logs ?? []}
+                now={now}
+              />
             )}
           </TabsContent>
         </Tabs>
