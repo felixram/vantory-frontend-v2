@@ -85,7 +85,7 @@ export function ProductsTable({ products }: { products: Product[] }) {
                 {formatSellingPrice(product.calculatedPrices)}
               </td>
               <td className="py-2 pl-3 pr-3 sm:pr-5">
-                <ProductRowActions />
+                <ProductRowActions product={product} />
               </td>
             </tr>
           ))}
