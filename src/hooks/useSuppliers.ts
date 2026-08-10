@@ -7,7 +7,9 @@ export interface Supplier {
 
 export function useSuppliers() {
   const { data, isLoading } = trpc.supplier.getAll.useQuery(
-    { limit: 1000, columns: ["id", "name"] },
+    // Primary suppliers first (then alphabetical within each group) — makes
+    // the ones you actually order from faster to find in the picker.
+    { limit: 1000, columns: ["id", "name"], sortByType: "asc" },
     {
       staleTime: 10 * 60 * 1000,
       refetchOnWindowFocus: false,
