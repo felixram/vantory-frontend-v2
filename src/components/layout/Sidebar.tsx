@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
+  FolderTree,
   Truck,
   ClipboardList,
   Boxes,
@@ -20,6 +21,7 @@ import { LocationSwitcher } from "./LocationSwitcher";
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Package },
+  { href: "/categories", label: "Categories", icon: FolderTree },
   { href: "/suppliers", label: "Suppliers", icon: Truck },
   { href: "/purchase-orders", label: "Purchase Orders", icon: ClipboardList },
   { href: "/stock", label: "Stock", icon: Boxes },
