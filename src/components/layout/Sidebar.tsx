@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { LocationSwitcher } from "./LocationSwitcher";
 
 const navLinks = [
@@ -33,9 +34,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout, isElevated } = useAuth();
+  const allowNavigation = useNavigationGuard();
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+
+  function handleNavClick(e: React.MouseEvent) {
+    if (!allowNavigation()) {
+      e.preventDefault();
+      return;
+    }
+    onNavigate?.();
+  }
 
   return (
     <aside className="relative flex h-full w-64 flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800/60 bg-gradient-to-b from-zinc-950 via-zinc-950 to-zinc-900">
@@ -43,7 +53,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
       {/* Header */}
       <div className="relative flex-shrink-0 border-b border-zinc-800/60 p-6">
-        <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3">
+        <Link href="/dashboard" onClick={handleNavClick} className="flex items-center gap-3">
           <div className="relative flex h-10 w-10 items-center justify-center">
             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
             <div className="absolute inset-[1px] rounded-[11px] bg-zinc-950" />
@@ -71,7 +81,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={onNavigate}
+                onClick={handleNavClick}
                 className={cn(
                   "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200",
                   active
