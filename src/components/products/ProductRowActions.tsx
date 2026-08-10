@@ -12,9 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { trpc, type RouterOutputs } from "@/lib/trpc";
-
-type Product = RouterOutputs["product"]["getAll"]["products"][number];
+import { ProductFormDialog } from "./ProductFormDialog";
+import { trpc } from "@/lib/trpc";
+import type { Product } from "./ProductsTable";
 
 function Soon() {
   return <span className="ml-auto text-[10px] font-medium uppercase tracking-wide text-zinc-600">Soon</span>;
@@ -23,6 +23,7 @@ function Soon() {
 export function ProductRowActions({ product }: { product: Product }) {
   const router = useRouter();
   const utils = trpc.useUtils();
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const deleteMutation = trpc.product.delete.useMutation({
@@ -64,10 +65,9 @@ export function ProductRowActions({ product }: { product: Product }) {
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled className="opacity-50">
+          <DropdownMenuItem onSelect={() => setEditOpen(true)}>
             <Edit2 className="mr-2 h-4 w-4 text-amber-400" />
             Edit
-            <Soon />
           </DropdownMenuItem>
           <DropdownMenuItem disabled className="opacity-50">
             <Percent className="mr-2 h-4 w-4 text-emerald-400" />
@@ -82,6 +82,8 @@ export function ProductRowActions({ product }: { product: Product }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ProductFormDialog open={editOpen} onOpenChange={setEditOpen} product={product} />
 
       <ConfirmDialog
         open={deleteOpen}

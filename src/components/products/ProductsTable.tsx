@@ -3,7 +3,7 @@ import type { RouterOutputs } from "@/lib/trpc";
 import { CopyableText } from "@/components/ui/copyable-text";
 import { ProductRowActions } from "./ProductRowActions";
 
-type Product = RouterOutputs["product"]["getAll"]["products"][number];
+export type Product = RouterOutputs["product"]["getAll"]["products"][number];
 
 function formatPrice(prices: Product["calculatedPrices"]) {
   if (!prices?.cost) return "—";

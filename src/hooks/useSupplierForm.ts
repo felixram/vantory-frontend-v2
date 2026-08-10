@@ -68,7 +68,10 @@ export function useSupplierForm(supplier: Supplier | undefined, onSaved?: () => 
 
   const form = useForm<SupplierFormData>({
     resolver: zodResolver(supplierSchema),
-    defaultValues: supplier ? valuesFromSupplier(supplier) : emptyValues,
+    // `values` (not `defaultValues`) so reopening Edit after a save reflects
+    // the fresh supplier prop rather than whatever was in the form at first
+    // mount — SupplierRowActions doesn't remount across router.refresh().
+    values: supplier ? valuesFromSupplier(supplier) : emptyValues,
   });
 
   const createMutation = trpc.supplier.create.useMutation({
