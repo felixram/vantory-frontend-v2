@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { redirect, notFound } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { ProductDetailTabs } from "@/components/products/ProductDetailTabs";
+import { ProductDetailBackButton } from "@/components/products/ProductDetailBackButton";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
 const PRICE_HISTORY_PAGE_SIZE = 20;
@@ -71,13 +72,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
       <div className="flex items-center gap-3">
-        <Link
-          href="/products"
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-zinc-800 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="sr-only">Back to products</span>
-        </Link>
+        <ProductDetailBackButton />
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10">
           <Package className="h-5 w-5 text-cyan-400" />
         </div>
