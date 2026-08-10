@@ -60,10 +60,9 @@ export function ProductRowActions({ product }: { product: Product }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled className="opacity-50">
+          <DropdownMenuItem onSelect={() => router.push(`/products/${product.id}`)}>
             <Eye className="mr-2 h-4 w-4 text-cyan-400" />
             View Details
-            <Soon />
           </DropdownMenuItem>
 
           {isElevated && (
