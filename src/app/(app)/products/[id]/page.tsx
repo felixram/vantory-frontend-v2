@@ -5,6 +5,7 @@ import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { ProductDetailTabs } from "@/components/products/ProductDetailTabs";
 import { ProductDetailBackButton } from "@/components/products/ProductDetailBackButton";
+import { CopyableText } from "@/components/ui/copyable-text";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
 const PRICE_HISTORY_PAGE_SIZE = 20;
@@ -78,7 +79,11 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         </div>
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold tracking-tight text-white sm:text-3xl">{product.name}</h1>
-          <p className="font-mono text-sm text-zinc-500">{product.sku || "No SKU"}</p>
+          {product.sku ? (
+            <CopyableText value={product.sku} label="SKU" className="font-mono text-sm text-zinc-500" />
+          ) : (
+            <p className="font-mono text-sm text-zinc-500">No SKU</p>
+          )}
         </div>
         {product.category && (
           <span className="ml-auto hidden flex-shrink-0 rounded-lg border border-zinc-700/60 bg-zinc-800/50 px-3 py-1 text-xs font-medium text-zinc-300 sm:block">

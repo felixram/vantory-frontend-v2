@@ -1,5 +1,6 @@
 import { Package } from "lucide-react";
 import type { RouterOutputs } from "@/lib/trpc";
+import { CopyableText } from "@/components/ui/copyable-text";
 import { ProductRowActions } from "./ProductRowActions";
 
 type Product = RouterOutputs["product"]["getAll"]["products"][number];
@@ -46,19 +47,26 @@ export function ProductsTable({ products }: { products: Product[] }) {
               className="border-b border-zinc-800/40 transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/30"
             >
               <td className={`hidden pl-5 pr-3 font-mono text-xs text-zinc-500 lg:table-cell ${CELL}`}>
-                {product.sku || "—"}
+                {product.sku ? (
+                  <CopyableText value={product.sku} label="SKU" className="truncate" />
+                ) : (
+                  "—"
+                )}
               </td>
               <td className={`pl-3 pr-3 sm:pl-5 ${CELL}`}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate font-medium text-white" title={product.name}>
                     {product.name}
                   </span>
-                  <span
-                    className="truncate font-mono text-[11px] text-zinc-600 lg:hidden"
-                    title={product.sku || undefined}
-                  >
-                    {product.sku || "—"}
-                  </span>
+                  {product.sku ? (
+                    <CopyableText
+                      value={product.sku}
+                      label="SKU"
+                      className="truncate font-mono text-[11px] text-zinc-600 lg:hidden"
+                    />
+                  ) : (
+                    <span className="truncate font-mono text-[11px] text-zinc-600 lg:hidden">—</span>
+                  )}
                 </div>
               </td>
               <td className={`px-3 ${CELL}`}>

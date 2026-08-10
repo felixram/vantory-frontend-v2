@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { CopyableText } from "@/components/ui/copyable-text";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -93,7 +94,12 @@ function ActivityLog({ firstPageLogs, now }: { firstPageLogs: AuditLog[]; now: n
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-white">{log.productName}</p>
               <p className="text-xs text-zinc-500">
-                {log.productSku ? `${log.productSku} · ` : ""}
+                {log.productSku && (
+                  <>
+                    <CopyableText value={log.productSku} label="SKU" className="text-xs" />
+                    {" · "}
+                  </>
+                )}
                 by {log.userName} · {formatRelative(new Date(log.createdAt as unknown as string), now)}
               </p>
             </div>
@@ -225,7 +231,12 @@ export function RecentlyDeletedDialog() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-white">{product.name}</p>
                         <p className="text-xs text-zinc-500">
-                          {product.sku ? `${product.sku} · ` : ""}
+                          {product.sku && (
+                            <>
+                              <CopyableText value={product.sku} label="SKU" className="text-xs" />
+                              {" · "}
+                            </>
+                          )}
                           Deleted {formatDuration(elapsed)} ago · expires in {formatDuration(remaining)}
                         </p>
                         {product.deletedByName && (
