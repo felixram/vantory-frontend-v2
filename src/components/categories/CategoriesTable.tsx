@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { FolderTree } from "lucide-react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { CategoryRowActions } from "./CategoryRowActions";
@@ -48,13 +47,9 @@ export function CategoriesTable({ categories }: { categories: Category[] }) {
               className="border-b border-zinc-800/40 transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/30"
             >
               <td className={`pl-5 pr-3 ${CELL}`}>
-                <Link
-                  href={`/categories/${category.id}`}
-                  className="block truncate font-medium text-white hover:text-cyan-400"
-                  title={category.name}
-                >
+                <span className="block truncate font-medium text-white" title={category.name}>
                   {category.name}
-                </Link>
+                </span>
                 <span className="block truncate text-[11px] text-zinc-600 sm:hidden">
                   {category.description || "—"}
                 </span>

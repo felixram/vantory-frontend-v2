@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Truck } from "lucide-react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { SupplierRowActions } from "./SupplierRowActions";
@@ -53,13 +52,9 @@ export function SuppliersTable({ suppliers }: { suppliers: Supplier[] }) {
               className="border-b border-zinc-800/40 transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/30"
             >
               <td className={`pl-5 pr-3 ${CELL}`}>
-                <Link
-                  href={`/suppliers/${supplier.id}`}
-                  className="block truncate font-medium text-white hover:text-cyan-400"
-                  title={supplier.name}
-                >
+                <span className="block truncate font-medium text-white" title={supplier.name}>
                   {supplier.name}
-                </Link>
+                </span>
                 <span className="block truncate text-[11px] text-zinc-600 sm:hidden">{supplier.contact_name}</span>
               </td>
               <td className={`px-3 ${CELL}`}>

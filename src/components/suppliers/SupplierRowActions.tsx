@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Edit2, MoreHorizontal, Trash2 } from "lucide-react";
+import { Edit2, Eye, MoreHorizontal, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +56,12 @@ export function SupplierRowActions({ supplier }: { supplier: Supplier }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => router.push(`/suppliers/${supplier.id}`)}>
+            <Eye className="mr-2 h-4 w-4 text-cyan-400" />
+            View Details
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setEditOpen(true)}>
             <Edit2 className="mr-2 h-4 w-4 text-amber-400" />
             Edit
