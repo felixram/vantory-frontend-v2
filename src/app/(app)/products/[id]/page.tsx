@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { ProductDetailTabs } from "@/components/products/ProductDetailTabs";
-import { ProductDetailBackButton } from "@/components/products/ProductDetailBackButton";
+import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { CopyableText } from "@/components/ui/copyable-text";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
@@ -73,7 +73,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
       <div className="flex items-center gap-3">
-        <ProductDetailBackButton />
+        <DetailBackButton fallbackHref="/products" />
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10">
           <Package className="h-5 w-5 text-cyan-400" />
         </div>

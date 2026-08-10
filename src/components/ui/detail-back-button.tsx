@@ -5,10 +5,10 @@ import { ArrowLeft } from "lucide-react";
 
 /**
  * Returns to wherever the user actually came from (list page/filters
- * intact) via real browser history, rather than a static link back to
- * plain /products which would always reset to page 1.
+ * intact) via real browser history, rather than a static link back to a
+ * fixed list URL which would always reset filters/pagination.
  */
-export function ProductDetailBackButton() {
+export function DetailBackButton({ fallbackHref }: { fallbackHref: string }) {
   const router = useRouter();
 
   function handleBack() {
@@ -18,7 +18,7 @@ export function ProductDetailBackButton() {
     if (window.history.length > 1) {
       router.back();
     } else {
-      router.push("/products");
+      router.push(fallbackHref);
     }
   }
 
@@ -28,7 +28,7 @@ export function ProductDetailBackButton() {
       className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-zinc-800 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-white"
     >
       <ArrowLeft className="h-4 w-4" />
-      <span className="sr-only">Back to products</span>
+      <span className="sr-only">Back</span>
     </button>
   );
 }
