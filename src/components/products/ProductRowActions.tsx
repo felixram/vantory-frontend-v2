@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { BarChart3, Edit2, Eye, MoreHorizontal, Percent, Trash2, TrendingUp } from "lucide-react";
+import { Edit2, Eye, MoreHorizontal, Percent, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useAuth } from "@/hooks/useAuth";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 
 type Product = RouterOutputs["product"]["getAll"]["products"][number];
@@ -22,7 +21,6 @@ function Soon() {
 }
 
 export function ProductRowActions({ product }: { product: Product }) {
-  const { isElevated } = useAuth();
   const router = useRouter();
   const utils = trpc.useUtils();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -64,22 +62,6 @@ export function ProductRowActions({ product }: { product: Product }) {
             <Eye className="mr-2 h-4 w-4 text-cyan-400" />
             View Details
           </DropdownMenuItem>
-
-          {isElevated && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled className="opacity-50">
-                <TrendingUp className="mr-2 h-4 w-4 text-cyan-400" />
-                Price History
-                <Soon />
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled className="opacity-50">
-                <BarChart3 className="mr-2 h-4 w-4 text-violet-400" />
-                Cost Analysis
-                <Soon />
-              </DropdownMenuItem>
-            </>
-          )}
 
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled className="opacity-50">
