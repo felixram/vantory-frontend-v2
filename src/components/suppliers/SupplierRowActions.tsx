@@ -26,6 +26,11 @@ export function SupplierRowActions({ supplier }: { supplier: Supplier }) {
     onSuccess: () => {
       toast.success("Supplier deleted");
       utils.supplier.getAll.invalidate();
+      // Keeps the Recently Deleted dialog's Restorable/Activity tabs correct
+      // if it's already open elsewhere on the page, mirroring restore's own
+      // invalidation in RecentlyDeletedDialog.tsx.
+      utils.supplier.getDeleted.invalidate();
+      utils.supplier.getAuditLog.invalidate();
       router.refresh();
     },
     onError: (error) => {
@@ -70,7 +75,7 @@ export function SupplierRowActions({ supplier }: { supplier: Supplier }) {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete Supplier?"
-        description={`Delete "${supplier.name}"? This removes it from your supplier list.`}
+        description={`Delete "${supplier.name}"? This removes it from your supplier list. You can restore it from "Recently Deleted" within 24 hours.`}
         destructive
         onConfirm={handleDelete}
         isLoading={deleteMutation.isPending}

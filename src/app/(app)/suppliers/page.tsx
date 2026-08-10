@@ -6,6 +6,7 @@ import { SuppliersFilters } from "@/components/suppliers/SuppliersFilters";
 import { SuppliersTable, SuppliersEmptyState, type Supplier } from "@/components/suppliers/SuppliersTable";
 import { SuppliersPagination } from "@/components/suppliers/SuppliersPagination";
 import { AddSupplierDialog } from "@/components/suppliers/AddSupplierDialog";
+import { RecentlyDeletedDialog } from "@/components/suppliers/RecentlyDeletedDialog";
 
 const PAGE_SIZE = 20;
 
@@ -51,7 +52,10 @@ export default async function SuppliersPage({ searchParams }: SuppliersPageProps
           </div>
         </div>
 
-        <AddSupplierDialog />
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <RecentlyDeletedDialog />
+          <AddSupplierDialog />
+        </div>
       </div>
 
       <SuppliersFilters search={search} type={type} />
