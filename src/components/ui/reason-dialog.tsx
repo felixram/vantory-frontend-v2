@@ -86,7 +86,7 @@ export function ReasonDialog({
         <div className="space-y-2">
           <label htmlFor="reason-dialog-textarea" className="text-sm font-medium text-zinc-300">
             Reason
-            <span className="ml-0.5 text-rose-400">*</span>
+            {minLength > 0 && <span className="ml-0.5 text-rose-400">*</span>}
           </label>
           <textarea
             id="reason-dialog-textarea"
