@@ -9,6 +9,7 @@ import {
   Truck,
   Building2,
   ClipboardList,
+  CheckSquare,
   Boxes,
   BarChart3,
   LogOut,
@@ -19,7 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { LocationSwitcher } from "./LocationSwitcher";
 
-const navLinks = [
+const baseNavLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Package },
   { href: "/categories", label: "Categories", icon: FolderTree },
@@ -30,6 +31,11 @@ const navLinks = [
   { href: "/reports", label: "Reports", icon: BarChart3 },
 ];
 
+// Approval authority (approve/reject POs) is restricted to ADMIN/MANAGER on
+// the backend permission matrix — hide the queue from USER accounts who'd
+// only ever see an empty/forbidden page.
+const approvalsLink = { href: "/approvals", label: "Approvals", icon: CheckSquare };
+
 interface SidebarProps {
   onNavigate?: () => void;
 }
@@ -39,6 +45,10 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const router = useRouter();
   const { user, logout, isElevated } = useAuth();
   const allowNavigation = useNavigationGuard();
+
+  const navLinks = isElevated
+    ? [...baseNavLinks.slice(0, 6), approvalsLink, ...baseNavLinks.slice(6)]
+    : baseNavLinks;
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
