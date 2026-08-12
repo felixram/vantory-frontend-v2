@@ -9,7 +9,10 @@ import {
   Truck,
   Building2,
   ClipboardList,
+  ClipboardCheck,
   CheckSquare,
+  ListChecks,
+  SlidersHorizontal,
   Boxes,
   History,
   BarChart3,
@@ -29,6 +32,7 @@ const baseNavLinks = [
   { href: "/locations", label: "Locations", icon: Building2 },
   { href: "/purchase-orders", label: "Purchase Orders", icon: ClipboardList },
   { href: "/stock", label: "Stock", icon: Boxes },
+  { href: "/count", label: "Count", icon: ClipboardCheck },
   { href: "/reports", label: "Reports", icon: BarChart3 },
 ];
 
@@ -40,6 +44,12 @@ const approvalsLink = { href: "/approvals", label: "Approvals", icon: CheckSquar
 // stockMovement.getAll is adminProcedure (elevated roles only) server-side —
 // same reasoning as Approvals above.
 const stockMovementsLink = { href: "/stock-movements", label: "Stock Movements", icon: History };
+
+// getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
+// all adminProcedure — same reasoning as Approvals/Stock Movements above.
+// Count itself stays in baseNavLinks since every role counts.
+const countReviewLink = { href: "/count/review", label: "Count Review", icon: ListChecks };
+const countAdminLink = { href: "/count/admin", label: "Count Setup", icon: SlidersHorizontal };
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -55,15 +65,22 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     ? baseNavLinks.flatMap((link) => {
         if (link.href === "/purchase-orders") return [link, approvalsLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
+        if (link.href === "/count") return [link, countReviewLink, countAdminLink];
         return [link];
       })
     : baseNavLinks;
 
   // Segment-boundary match, not a plain prefix check — "/stock-movements"
   // must not also light up the "/stock" link just because the strings
-  // happen to share a prefix.
+  // happen to share a prefix. "/count" needs the same exact-match treatment
+  // as "/dashboard", but for the opposite reason: "/count/review" and
+  // "/count/admin" ARE genuinely nested under "/count" by URL structure (not
+  // string-prefix false positives), and both have their own sidebar entries
+  // — a prefix match would light up "Count" simultaneously with "Count
+  // Review"/"Count Setup" instead of just the one you're actually on.
+  const EXACT_MATCH_ONLY = new Set(["/dashboard", "/count"]);
   const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+    EXACT_MATCH_ONLY.has(href) ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   function handleNavClick(e: React.MouseEvent) {
     if (!allowNavigation()) {
