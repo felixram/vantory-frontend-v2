@@ -102,6 +102,12 @@ export default async function SupplierDetailPage({ params }: SupplierDetailPageP
               <dd className="text-zinc-300">{supplier.delivery_days || "—"}</dd>
             </div>
             <div className="flex justify-between gap-4">
+              <dt className="text-zinc-500">Minimum Order Amount</dt>
+              <dd className="font-mono text-zinc-300 tabular-nums">
+                {supplier.minimum_order_amount != null ? formatMoney(supplier.minimum_order_amount) : "—"}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
               <dt className="text-zinc-500">Free Shipping Minimum</dt>
               <dd className="font-mono text-zinc-300 tabular-nums">
                 {supplier.free_shipping_minimum != null ? formatMoney(supplier.free_shipping_minimum) : "—"}

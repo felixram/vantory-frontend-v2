@@ -8,6 +8,7 @@ import { ProductPicker } from "@/components/purchase-orders/ProductPicker";
 import { CreatePurchaseOrderItemsTable } from "@/components/purchase-orders/CreatePurchaseOrderItemsTable";
 import { ExistingPurchaseOrderNotice } from "@/components/purchase-orders/ExistingPurchaseOrderNotice";
 import { PurchaseOrderTotalsSummary } from "@/components/purchase-orders/PurchaseOrderTotalsSummary";
+import { SupplierOrderThresholds } from "@/components/purchase-orders/SupplierOrderThresholds";
 import { useSuppliers } from "@/hooks/useSuppliers";
 import { useLocations } from "@/hooks/useLocations";
 import { useCreatePurchaseOrder } from "@/hooks/useCreatePurchaseOrder";
@@ -34,6 +35,7 @@ export default function CreatePurchaseOrderPage() {
     isSubmitting,
     handleSubmit,
   } = useCreatePurchaseOrder();
+  const selectedSupplier = suppliers.find((s) => s.id === supplierId);
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
@@ -103,6 +105,14 @@ export default function CreatePurchaseOrderPage() {
       </div>
 
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {selectedSupplier && (
+          <SupplierOrderThresholds
+            subtotal={subtotal}
+            minimumOrderAmount={selectedSupplier.minimum_order_amount}
+            freeShippingMinimum={selectedSupplier.free_shipping_minimum}
+            shippingFee={selectedSupplier.shipping_fee}
+          />
+        )}
         <div className="w-full max-w-xs md:ml-auto">
           <PurchaseOrderTotalsSummary subtotal={subtotal} total={subtotal} />
         </div>

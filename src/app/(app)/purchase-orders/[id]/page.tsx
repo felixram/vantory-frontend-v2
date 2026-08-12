@@ -5,6 +5,7 @@ import { createServerTrpc } from "@/lib/trpc-server";
 import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/PurchaseOrderStatusBadge";
 import { PurchaseOrderTotalsSummary } from "@/components/purchase-orders/PurchaseOrderTotalsSummary";
+import { SupplierOrderThresholds } from "@/components/purchase-orders/SupplierOrderThresholds";
 import { PurchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActions";
 import { PurchaseOrderItemsTable } from "@/components/purchase-orders/PurchaseOrderItemsTable";
 import { PurchaseOrderAuditLog } from "@/components/purchase-orders/PurchaseOrderAuditLog";
@@ -106,7 +107,15 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
           )}
         </div>
 
-        <PurchaseOrderTotalsSummary subtotal={po.subtotal} tax={po.totalTax} total={po.total} />
+        <div className="space-y-3">
+          <PurchaseOrderTotalsSummary subtotal={po.subtotal} tax={po.totalTax} total={po.total} />
+          <SupplierOrderThresholds
+            subtotal={po.subtotal}
+            minimumOrderAmount={po.supplier?.minimum_order_amount ?? null}
+            freeShippingMinimum={po.supplier?.free_shipping_minimum ?? null}
+            shippingFee={po.supplier?.shipping_fee ?? null}
+          />
+        </div>
       </div>
 
       <div className="space-y-3">
