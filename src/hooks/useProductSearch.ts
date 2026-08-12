@@ -49,7 +49,7 @@ export function useProductSearch(supplierId?: string) {
   const hasQuery = debouncedQuery.trim().length > 0;
 
   const { data, isFetching } = trpc.product.getAll.useQuery(
-    { search: debouncedQuery, limit: 50, supplier_id: supplierId || undefined },
+    { search: debouncedQuery, limit: 150, supplier_id: supplierId || undefined },
     { enabled: Boolean(supplierId) || hasQuery, staleTime: 30 * 1000 }
   );
 

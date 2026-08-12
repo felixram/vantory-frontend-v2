@@ -1,11 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Search, Plus, PackageSearch } from "lucide-react";
 import { useProductSearch, type ProductSearchResult } from "@/hooks/useProductSearch";
-import { useProductStockAtLocation } from "@/hooks/useProductStockAtLocation";
+import { useProductStockAtLocation, type ProductStockInfo } from "@/hooks/useProductStockAtLocation";
 import { useSupplierProductSuggestions } from "@/hooks/useSupplierProductSuggestions";
 import { cn } from "@/lib/utils";
+
+// Fixed row height for the virtualized list — rows must render at a
+// consistent height (enforced via `h-[--row-height]` below) since the
+// virtualizer positions rows by estimateSize, not measured DOM size.
+const ROW_HEIGHT = 52;
+
+const STOCK_STATUS_RANK: Record<string, number> = { OUT_OF_STOCK: 0, LOW: 1, OK: 2 };
+function stockRank(stock: ProductStockInfo | undefined) {
+  return stock ? (STOCK_STATUS_RANK[stock.status] ?? 2) : 3;
+}
 
 export interface ProductPickerItem {
   product_id: string;
@@ -54,6 +65,25 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
   const [unitPrice, setUnitPrice] = useState("");
 
   const visibleProducts = products.filter((p) => !excludeProductIds.includes(p.id));
+  // Surface the most urgent-to-reorder items first (OUT_OF_STOCK, then LOW,
+  // then OK, then not-yet-stocked-here) — stable sort preserves the server's
+  // alphabetical order within each group. Only meaningful once we have
+  // location-scoped stock data to rank by.
+  const sortedProducts = useMemo(() => {
+    if (!locationId) return visibleProducts;
+    return [...visibleProducts].sort(
+      (a, b) => stockRank(stockByProductId.get(a.id)) - stockRank(stockByProductId.get(b.id))
+    );
+  }, [visibleProducts, locationId, stockByProductId]);
+
+  const scrollParentRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: sortedProducts.length,
+    getScrollElement: () => scrollParentRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+  });
+
   const showSuggestions = Boolean(supplierId) && hasQuery && !isLoading && visibleProducts.length === 0;
   const { suggestions, isLoading: isLoadingSuggestions } = useSupplierProductSuggestions(
     debouncedQuery,
@@ -139,10 +169,10 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
           </div>
 
           {showList && (
-            <div className="max-h-80 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/60">
+            <div ref={scrollParentRef} className="max-h-80 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/60">
               {isLoading ? (
                 <p className="px-3 py-3 text-xs text-zinc-500">Loading...</p>
-              ) : visibleProducts.length === 0 ? (
+              ) : sortedProducts.length === 0 ? (
                 <div className="px-3 py-3 text-xs text-zinc-500">
                   {supplierId ? (
                     hasQuery ? (
@@ -176,15 +206,18 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
                   )}
                 </div>
               ) : (
-                <>
-                  {visibleProducts.map((product) => {
+                <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+                  {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                    const product = sortedProducts[virtualRow.index];
+                    if (!product) return null;
                     const stock = stockByProductId.get(product.id);
                     return (
                       <button
                         key={product.id}
                         type="button"
                         onClick={() => pickProduct(product)}
-                        className="flex w-full items-center justify-between gap-2 border-b border-zinc-800/60 px-3 py-2.5 text-left text-sm transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/60"
+                        style={{ height: virtualRow.size, transform: `translateY(${virtualRow.start}px)` }}
+                        className="absolute left-0 right-0 flex items-center justify-between gap-2 border-b border-zinc-800/60 px-3 text-left text-sm transition-colors duration-150 hover:bg-zinc-800/60"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-zinc-200">{product.name}</span>
@@ -198,12 +231,12 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
                       </button>
                     );
                   })}
-                  {total > products.length && (
-                    <p className="px-3 py-2 text-xs text-zinc-600">
-                      +{total - products.length} more — refine your search to narrow results
-                    </p>
-                  )}
-                </>
+                </div>
+              )}
+              {sortedProducts.length > 0 && total > products.length && (
+                <p className="px-3 py-2 text-xs text-zinc-600">
+                  +{total - products.length} more — refine your search to narrow results
+                </p>
               )}
             </div>
           )}
