@@ -71,7 +71,7 @@ export default async function StockPage({ searchParams }: StockPageProps) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard index={0} title="Total Items" value={statusCounts.total.toLocaleString()} icon={Package} />
-        <KPICard index={1} title="OK" value={statusCounts.ok.toLocaleString()} icon={CheckCircle2} />
+        <KPICard index={1} title="In Stock" value={statusCounts.ok.toLocaleString()} icon={CheckCircle2} />
         <KPICard index={2} title="Low Stock" value={statusCounts.low.toLocaleString()} icon={AlertTriangle} />
         <KPICard index={3} title="Out of Stock" value={statusCounts.outOfStock.toLocaleString()} icon={XCircle} />
       </div>

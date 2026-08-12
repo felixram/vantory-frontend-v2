@@ -8,7 +8,7 @@ const STATUS_STYLES: Record<StockStatus, string> = {
 };
 
 const STATUS_LABELS: Record<StockStatus, string> = {
-  OK: "OK",
+  OK: "In Stock",
   LOW: "Low",
   OUT_OF_STOCK: "Out of Stock",
 };

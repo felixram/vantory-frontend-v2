@@ -13,7 +13,7 @@ import { STOCK_STATUSES } from "@/types/stock";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<(typeof STOCK_STATUSES)[number], string> = {
-  OK: "OK",
+  OK: "In Stock",
   LOW: "Low Stock",
   OUT_OF_STOCK: "Out of Stock",
 };
