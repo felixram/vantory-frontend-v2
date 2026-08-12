@@ -11,6 +11,7 @@ import {
   ClipboardList,
   CheckSquare,
   Boxes,
+  History,
   BarChart3,
   LogOut,
   ChevronRight,
@@ -36,6 +37,10 @@ const baseNavLinks = [
 // only ever see an empty/forbidden page.
 const approvalsLink = { href: "/approvals", label: "Approvals", icon: CheckSquare };
 
+// stockMovement.getAll is adminProcedure (elevated roles only) server-side —
+// same reasoning as Approvals above.
+const stockMovementsLink = { href: "/stock-movements", label: "Stock Movements", icon: History };
+
 interface SidebarProps {
   onNavigate?: () => void;
 }
@@ -47,11 +52,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const allowNavigation = useNavigationGuard();
 
   const navLinks = isElevated
-    ? [...baseNavLinks.slice(0, 6), approvalsLink, ...baseNavLinks.slice(6)]
+    ? baseNavLinks.flatMap((link) => {
+        if (link.href === "/purchase-orders") return [link, approvalsLink];
+        if (link.href === "/stock") return [link, stockMovementsLink];
+        return [link];
+      })
     : baseNavLinks;
 
+  // Segment-boundary match, not a plain prefix check — "/stock-movements"
+  // must not also light up the "/stock" link just because the strings
+  // happen to share a prefix.
   const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+    href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   function handleNavClick(e: React.MouseEvent) {
     if (!allowNavigation()) {

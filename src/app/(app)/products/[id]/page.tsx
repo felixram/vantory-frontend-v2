@@ -6,6 +6,7 @@ import { createServerTrpc } from "@/lib/trpc-server";
 import { ProductDetailTabs } from "@/components/products/ProductDetailTabs";
 import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { CopyableText } from "@/components/ui/copyable-text";
+import type { StockListItem } from "@/types/stock";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
 const PRICE_HISTORY_PAGE_SIZE = 20;
@@ -62,6 +63,11 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         }),
       ])
     : [null, null];
+
+  // Unlike price history / cost analysis, stock visibility isn't
+  // role-gated — every role can see where a product is stocked. v1 never
+  // showed this on the product page at all.
+  const stockByLocation = await trpc.stock.getAll.query({ product_id: id, mode: "list", limit: 100 });
 
   const costPrice = formatUnitPrice(product.calculatedPrices?.cost);
   const sellingPrice = formatUnitPrice(product.calculatedPrices?.selling);
@@ -167,15 +173,21 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         </div>
       </div>
 
-      {isElevated && (
-        <ProductDetailTabs
-          productId={id}
-          initialTab={tab === "cost-analysis" ? "cost-analysis" : "price-history"}
-          priceHistory={priceHistory}
-          costAnalysis={costAnalysis}
-          priceHistoryPageSize={PRICE_HISTORY_PAGE_SIZE}
-        />
-      )}
+      <ProductDetailTabs
+        productId={id}
+        isElevated={isElevated}
+        initialTab={
+          tab === "cost-analysis" || tab === "price-history" || tab === "stock"
+            ? tab
+            : isElevated
+              ? "price-history"
+              : "stock"
+        }
+        priceHistory={priceHistory}
+        costAnalysis={costAnalysis}
+        priceHistoryPageSize={PRICE_HISTORY_PAGE_SIZE}
+        stockByLocation={stockByLocation.stocks as StockListItem[]}
+      />
     </div>
   );
 }

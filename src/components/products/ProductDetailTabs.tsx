@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { BarChart3, TrendingDown, TrendingUp, Minus, ChevronRight } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { StockStatusBadge } from "@/components/stock/StockStatusBadge";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import type { StockListItem } from "@/types/stock";
 
 type PriceHistory = RouterOutputs["product"]["getPriceHistory"];
 type CostAnalysis = RouterOutputs["product"]["getCostAnalysis"];
@@ -38,20 +41,27 @@ function TrendIcon({ trend }: { trend: CostAnalysis["priceTrend"] }) {
   return <Minus className="h-4 w-4 text-zinc-500" />;
 }
 
+type TabValue = "price-history" | "cost-analysis" | "stock";
+
 interface ProductDetailTabsProps {
   productId: string;
-  initialTab: "price-history" | "cost-analysis";
+  /** Price History and Cost Analysis are elevated-only (matches product.getPriceHistory/getCostAnalysis, which the page only fetches for elevated roles). Stock is visible to every role — v1 never showed stock on the product page at all. */
+  isElevated: boolean;
+  initialTab: TabValue;
   priceHistory: PriceHistory | null;
   costAnalysis: CostAnalysis | null;
   priceHistoryPageSize: number;
+  stockByLocation: StockListItem[];
 }
 
 export function ProductDetailTabs({
   productId,
+  isElevated,
   initialTab,
   priceHistory,
   costAnalysis,
   priceHistoryPageSize,
+  stockByLocation,
 }: ProductDetailTabsProps) {
   const pathname = usePathname();
   const utils = trpc.useUtils();
@@ -68,7 +78,7 @@ export function ProductDetailTabs({
   const [hasMore, setHasMore] = useState((priceHistory?.history.length ?? 0) === priceHistoryPageSize);
 
   function handleTabChange(value: string) {
-    setActiveTab(value as "price-history" | "cost-analysis");
+    setActiveTab(value as TabValue);
     window.history.replaceState(null, "", `${pathname}?tab=${value}`);
   }
 
@@ -90,10 +100,42 @@ export function ProductDetailTabs({
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange}>
       <TabsList className="w-full max-w-sm">
-        <TabsTrigger value="price-history">Price History</TabsTrigger>
-        <TabsTrigger value="cost-analysis">Cost Analysis</TabsTrigger>
+        <TabsTrigger value="stock">Stock</TabsTrigger>
+        {isElevated && <TabsTrigger value="price-history">Price History</TabsTrigger>}
+        {isElevated && <TabsTrigger value="cost-analysis">Cost Analysis</TabsTrigger>}
       </TabsList>
 
+      <TabsContent value="stock" className="mt-4">
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
+          <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
+          {stockByLocation.length === 0 ? (
+            <p className="py-8 text-center text-sm text-zinc-500">Not stocked at any location yet</p>
+          ) : (
+            <ul className="space-y-2">
+              {stockByLocation.map((row) => (
+                <li key={row.id}>
+                  <Link
+                    href={`/stock/${row.id}`}
+                    className="group flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 transition-colors duration-150 hover:bg-zinc-800/60"
+                  >
+                    <span className="min-w-0 truncate text-sm text-zinc-300">{row.location?.name ?? "Unknown location"}</span>
+                    <div className="flex flex-shrink-0 items-center gap-3">
+                      <span className="font-mono text-xs tabular-nums text-zinc-400">
+                        {row.qty} {row.display_unit ?? row.product?.baseUnitName ?? ""}
+                      </span>
+                      <StockStatusBadge status={row.status} />
+                      <ChevronRight className="h-4 w-4 text-zinc-600 transition-colors duration-150 group-hover:text-zinc-400" />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </TabsContent>
+
+      {isElevated && (
+      <>
       <TabsContent value="price-history" className="mt-4">
         <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
           <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
@@ -174,6 +216,8 @@ export function ProductDetailTabs({
           )}
         </div>
       </TabsContent>
+      </>
+      )}
     </Tabs>
   );
 }
