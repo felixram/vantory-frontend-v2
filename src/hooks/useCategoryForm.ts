@@ -43,6 +43,7 @@ export function useCategoryForm(category: Category | undefined, onSaved?: () => 
   // before the first render reflecting isPending=true commits).
   const isSubmittingRef = useRef(false);
   const isEditing = !!category;
+  const utils = trpc.useUtils();
 
   const form = useForm<CategoryFormData>({
     resolver: zodResolver(categorySchema),
@@ -56,6 +57,11 @@ export function useCategoryForm(category: Category | undefined, onSaved?: () => 
     onSuccess: () => {
       toast.success("Category created!");
       form.reset(emptyValues);
+      // router.refresh() doesn't invalidate the client-side query cache
+      // useCategories() reads from (a plain useQuery with a 10-minute
+      // staleTime) — without this, a newly created category wouldn't show
+      // up in any Category picker until that cache naturally expired.
+      utils.category.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },
@@ -68,6 +74,7 @@ export function useCategoryForm(category: Category | undefined, onSaved?: () => 
   const updateMutation = trpc.category.update.useMutation({
     onSuccess: () => {
       toast.success("Category updated!");
+      utils.category.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },

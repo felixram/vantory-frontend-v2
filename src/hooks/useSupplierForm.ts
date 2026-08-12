@@ -65,6 +65,7 @@ export function useSupplierForm(supplier: Supplier | undefined, onSaved?: () => 
   // before the first render reflecting isPending=true commits).
   const isSubmittingRef = useRef(false);
   const isEditing = !!supplier;
+  const utils = trpc.useUtils();
 
   const form = useForm<SupplierFormData>({
     resolver: zodResolver(supplierSchema),
@@ -78,6 +79,12 @@ export function useSupplierForm(supplier: Supplier | undefined, onSaved?: () => 
     onSuccess: () => {
       toast.success("Supplier created!");
       form.reset(emptyValues);
+      // router.refresh() only re-runs server components — it doesn't touch
+      // the client-side query cache that useSuppliers() (a plain useQuery
+      // with a 10-minute staleTime) reads from, so a newly created supplier
+      // wouldn't show up in any Supplier picker (Product form, PO Create
+      // page, etc.) until that cache naturally expired.
+      utils.supplier.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },
@@ -90,6 +97,7 @@ export function useSupplierForm(supplier: Supplier | undefined, onSaved?: () => 
   const updateMutation = trpc.supplier.update.useMutation({
     onSuccess: () => {
       toast.success("Supplier updated!");
+      utils.supplier.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },

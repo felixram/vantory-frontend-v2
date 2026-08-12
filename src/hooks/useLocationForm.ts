@@ -54,6 +54,7 @@ export function useLocationForm(location: Location | undefined, onSaved?: () => 
   const router = useRouter();
   const isSubmittingRef = useRef(false);
   const isEditing = !!location;
+  const utils = trpc.useUtils();
 
   const form = useForm<LocationFormData>({
     resolver: zodResolver(locationSchema),
@@ -64,6 +65,11 @@ export function useLocationForm(location: Location | undefined, onSaved?: () => 
     onSuccess: () => {
       toast.success("Location created!");
       form.reset(emptyValues);
+      // router.refresh() doesn't invalidate the client-side query cache
+      // useLocations() reads from (a plain useQuery with a 10-minute
+      // staleTime) — without this, a newly created location wouldn't show
+      // up in any Location picker until that cache naturally expired.
+      utils.location.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },
@@ -76,6 +82,7 @@ export function useLocationForm(location: Location | undefined, onSaved?: () => 
   const updateMutation = trpc.location.update.useMutation({
     onSuccess: () => {
       toast.success("Location updated!");
+      utils.location.getAll.invalidate();
       router.refresh();
       onSaved?.();
     },
