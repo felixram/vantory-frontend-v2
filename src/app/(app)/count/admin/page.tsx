@@ -3,6 +3,12 @@ import { TRPCClientError } from "@trpc/client";
 import { ClipboardCheck, ShieldAlert } from "lucide-react";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+// No searchParams/dynamic route segment on this page to implicitly signal
+// per-request rendering (unlike every sibling page in this feature), so
+// Next tries to statically prerender it and fails on cookies() access
+// inside createServerTrpc() — force dynamic explicitly instead.
+export const dynamic = "force-dynamic";
 import { CountSortOrderBuilder } from "@/components/count/CountSortOrderBuilder";
 import { MagicLinkGenerator } from "@/components/count/MagicLinkGenerator";
 
