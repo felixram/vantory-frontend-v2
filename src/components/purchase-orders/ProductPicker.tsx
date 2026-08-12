@@ -17,6 +17,8 @@ interface ProductPickerProps {
   /** Product ids already on the order — filtered out of search results since adding a duplicate is rejected server-side. */
   excludeProductIds?: string[];
   disabled?: boolean;
+  /** When given, search defaults to this supplier's catalog only — a "search all products" link lets the user broaden it (Product.supplier_id isn't always tagged/complete). */
+  supplierId?: string;
 }
 
 /**
@@ -26,8 +28,20 @@ interface ProductPickerProps {
  * Purely presentational/callback-driven — callers own whatever happens with
  * the item next (append to a local draft list, or fire addItem/addItems).
  */
-export function ProductPicker({ onAdd, excludeProductIds = [], disabled }: ProductPickerProps) {
-  const { query, search, products, isLoading, hasQuery } = useProductSearch();
+export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplierId }: ProductPickerProps) {
+  const [searchAllSuppliers, setSearchAllSuppliers] = useState(false);
+  // Reset the broadened-search opt-in when the supplier itself changes — it
+  // shouldn't carry over to an unrelated supplier's picker session. Adjusted
+  // during render (React's recommended pattern for prop-driven resets)
+  // rather than in an effect, which would cause an extra render pass.
+  const [prevSupplierId, setPrevSupplierId] = useState(supplierId);
+  if (supplierId !== prevSupplierId) {
+    setPrevSupplierId(supplierId);
+    setSearchAllSuppliers(false);
+  }
+
+  const effectiveSupplierId = searchAllSuppliers ? undefined : supplierId;
+  const { query, search, products, isLoading, hasQuery } = useProductSearch(effectiveSupplierId);
   const [selected, setSelected] = useState<ProductSearchResult | null>(null);
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState("");
@@ -114,7 +128,22 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled }: Produ
               {isLoading ? (
                 <p className="px-3 py-3 text-xs text-zinc-500">Searching...</p>
               ) : visibleProducts.length === 0 ? (
-                <p className="px-3 py-3 text-xs text-zinc-500">No products found</p>
+                <div className="px-3 py-3 text-xs text-zinc-500">
+                  {effectiveSupplierId ? (
+                    <>
+                      No matching products for this supplier.{" "}
+                      <button
+                        type="button"
+                        onClick={() => setSearchAllSuppliers(true)}
+                        className="font-medium text-cyan-400 underline-offset-2 hover:underline"
+                      >
+                        Search all products
+                      </button>
+                    </>
+                  ) : (
+                    "No products found"
+                  )}
+                </div>
               ) : (
                 visibleProducts.map((product) => (
                   <button
@@ -129,6 +158,33 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled }: Produ
                 ))
               )}
             </div>
+          )}
+          {supplierId && (
+            <p className="mt-1.5 text-xs text-zinc-500">
+              {searchAllSuppliers ? (
+                <>
+                  Searching all products.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setSearchAllSuppliers(false)}
+                    className="font-medium text-cyan-400 underline-offset-2 hover:underline"
+                  >
+                    Limit to this supplier
+                  </button>
+                </>
+              ) : (
+                <>
+                  Showing this supplier&apos;s products only.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setSearchAllSuppliers(true)}
+                    className="font-medium text-cyan-400 underline-offset-2 hover:underline"
+                  >
+                    Search all products
+                  </button>
+                </>
+              )}
+            </p>
           )}
         </div>
       ) : (

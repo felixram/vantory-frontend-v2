@@ -29,8 +29,12 @@ export interface ProductSearchResult {
  * search-then-pick UI (PO item picker, invoice line matching, etc). Only
  * fires once at least one character is typed — an empty query would return
  * the full paginated catalog, which isn't useful for a picker.
+ *
+ * `supplierId`, when given, scopes results to that supplier's catalog
+ * (combines with `search` server-side via AND) — callers can omit it or
+ * pass `undefined` to search the whole tenant catalog.
  */
-export function useProductSearch() {
+export function useProductSearch(supplierId?: string) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const debounce = useDebouncedCallback((q: string) => setDebouncedQuery(q), 300);
@@ -41,7 +45,7 @@ export function useProductSearch() {
   }
 
   const { data, isFetching } = trpc.product.getAll.useQuery(
-    { search: debouncedQuery, limit: 20 },
+    { search: debouncedQuery, limit: 20, supplier_id: supplierId || undefined },
     { enabled: debouncedQuery.trim().length > 0, staleTime: 30 * 1000 }
   );
 

@@ -111,7 +111,12 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Line Items ({po.items_count})</h2>
-        <PurchaseOrderItemsTable purchaseOrderId={po.id} items={po.purchaseOrderItems} canEdit={canEditItems} />
+        <PurchaseOrderItemsTable
+          purchaseOrderId={po.id}
+          items={po.purchaseOrderItems}
+          canEdit={canEditItems}
+          supplierId={po.supplier_id}
+        />
       </div>
 
       <div className="space-y-3">
