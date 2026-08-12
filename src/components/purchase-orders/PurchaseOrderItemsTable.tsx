@@ -14,8 +14,10 @@ interface PurchaseOrderItemsTableProps {
   items: PurchaseOrderItem[];
   /** `allowedActions.includes("edit_items")` — gates edit/remove/add affordances. Viewing is always allowed. */
   canEdit: boolean;
-  /** The PO's supplier — scopes the "Add Item" picker to that supplier's catalog by default. */
+  /** The PO's supplier — scopes the "Add Item" picker to that supplier's catalog. */
   supplierId: string | null;
+  /** The PO's destination location — used by the picker for stock context only. */
+  locationId: string | null;
 }
 
 interface DraftEdit {
@@ -36,7 +38,7 @@ type PendingAction =
  * for all three consistently since every change here writes (or is eligible
  * to write) a PurchaseOrderAudit row.
  */
-export function PurchaseOrderItemsTable({ purchaseOrderId, items, canEdit, supplierId }: PurchaseOrderItemsTableProps) {
+export function PurchaseOrderItemsTable({ purchaseOrderId, items, canEdit, supplierId, locationId }: PurchaseOrderItemsTableProps) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftEdit>({ qty: "", unit: "", unit_price: "" });
@@ -288,6 +290,7 @@ export function PurchaseOrderItemsTable({ purchaseOrderId, items, canEdit, suppl
           excludeProductIds={items.map((i) => i.product_id)}
           disabled={isMutating}
           supplierId={supplierId ?? undefined}
+          locationId={locationId ?? undefined}
         />
       )}
 

@@ -88,6 +88,7 @@ export default function CreatePurchaseOrderPage() {
           excludeProductIds={items.map((i) => i.product_id)}
           disabled={!supplierId || !locationId}
           supplierId={supplierId}
+          locationId={locationId}
         />
         {(!supplierId || !locationId) && (
           <p className="text-xs text-zinc-500">Select a supplier and location before adding items.</p>

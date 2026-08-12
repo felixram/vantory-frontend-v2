@@ -116,6 +116,7 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
           items={po.purchaseOrderItems}
           canEdit={canEditItems}
           supplierId={po.supplier_id}
+          locationId={po.destination_location_id}
         />
       </div>
 

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, PackageSearch } from "lucide-react";
 import { useProductSearch, type ProductSearchResult } from "@/hooks/useProductSearch";
+import { useProductStockAtLocation } from "@/hooks/useProductStockAtLocation";
+import { useSupplierProductSuggestions } from "@/hooks/useSupplierProductSuggestions";
+import { cn } from "@/lib/utils";
 
 export interface ProductPickerItem {
   product_id: string;
@@ -14,40 +17,49 @@ export interface ProductPickerItem {
 
 interface ProductPickerProps {
   onAdd: (item: ProductPickerItem) => void;
-  /** Product ids already on the order — filtered out of search results since adding a duplicate is rejected server-side. */
+  /** Product ids already on the order — filtered out of results since adding a duplicate is rejected server-side. */
   excludeProductIds?: string[];
   disabled?: boolean;
-  /** When given, search defaults to this supplier's catalog only — a "search all products" link lets the user broaden it (Product.supplier_id isn't always tagged/complete). */
+  /** Scopes the browsable list to this supplier's catalog only — a PO can never contain another supplier's products, so there's no bypass. */
   supplierId?: string;
+  /** Destination location — used only to show stock context (qty/status) per product, never to hide anything. */
+  locationId?: string;
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  OUT_OF_STOCK: "text-rose-400",
+  LOW: "text-amber-400",
+  OK: "text-zinc-500",
+};
+
 /**
- * Shared search-then-configure product picker for building/editing PO line
+ * Shared browse-and-configure product picker for building/editing PO line
  * items. Consolidates v1's three separate implementations (ProductSearch,
  * ProductSelectionTable, the unused usePOProductSearch hook) into one.
  * Purely presentational/callback-driven — callers own whatever happens with
  * the item next (append to a local draft list, or fire addItem/addItems).
+ *
+ * Strictly scoped to `supplierId` (no "search all suppliers" escape hatch —
+ * a PO can only contain its own supplier's products). When a search matches
+ * nothing here, an informational suggestion block points to whichever other
+ * supplier(s) actually carry it, without offering to add it to this PO.
  */
-export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplierId }: ProductPickerProps) {
-  const [searchAllSuppliers, setSearchAllSuppliers] = useState(false);
-  // Reset the broadened-search opt-in when the supplier itself changes — it
-  // shouldn't carry over to an unrelated supplier's picker session. Adjusted
-  // during render (React's recommended pattern for prop-driven resets)
-  // rather than in an effect, which would cause an extra render pass.
-  const [prevSupplierId, setPrevSupplierId] = useState(supplierId);
-  if (supplierId !== prevSupplierId) {
-    setPrevSupplierId(supplierId);
-    setSearchAllSuppliers(false);
-  }
+export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplierId, locationId }: ProductPickerProps) {
+  const { query, search, debouncedQuery, products, total, isLoading, hasQuery } = useProductSearch(supplierId);
+  const { stockByProductId } = useProductStockAtLocation(locationId, supplierId);
 
-  const effectiveSupplierId = searchAllSuppliers ? undefined : supplierId;
-  const { query, search, products, isLoading, hasQuery } = useProductSearch(effectiveSupplierId);
   const [selected, setSelected] = useState<ProductSearchResult | null>(null);
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
 
   const visibleProducts = products.filter((p) => !excludeProductIds.includes(p.id));
+  const showSuggestions = Boolean(supplierId) && hasQuery && !isLoading && visibleProducts.length === 0;
+  const { suggestions, isLoading: isLoadingSuggestions } = useSupplierProductSuggestions(
+    debouncedQuery,
+    supplierId,
+    showSuggestions
+  );
 
   function priceForUnit(product: ProductSearchResult, unitName: string) {
     return product.calculatedPrices?.cost?.find((c) => c.unit_name === unitName)?.price;
@@ -67,7 +79,6 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
     const price = priceForUnit(product, defaultUnitName);
     setUnitPrice(price != null ? String(price) : "");
     setQty("1");
-    search("");
   }
 
   function handleUnitChange(nextUnit: string) {
@@ -110,81 +121,91 @@ export function ProductPicker({ onAdd, excludeProductIds = [], disabled, supplie
     : [];
 
   const canAdd = Number(qty) > 0 && Number(unitPrice) >= 0;
+  const showList = Boolean(supplierId) || hasQuery;
 
   return (
     <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
       {!selected ? (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
-            value={query}
-            onChange={(e) => search(e.target.value)}
-            disabled={disabled}
-            placeholder="Search products by name or SKU..."
-            className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/50 pl-10 pr-3.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors duration-150 focus:border-cyan-500/50 disabled:cursor-not-allowed disabled:opacity-50"
-          />
-          {hasQuery && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-64 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900 shadow-xl shadow-black/40 animate-in fade-in zoom-in-95 duration-100">
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              disabled={disabled}
+              placeholder={supplierId ? "Search this supplier's products..." : "Search products by name or SKU..."}
+              className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/50 pl-10 pr-3.5 text-sm text-white placeholder-zinc-500 outline-none transition-colors duration-150 focus:border-cyan-500/50 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </div>
+
+          {showList && (
+            <div className="max-h-80 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/60">
               {isLoading ? (
-                <p className="px-3 py-3 text-xs text-zinc-500">Searching...</p>
+                <p className="px-3 py-3 text-xs text-zinc-500">Loading...</p>
               ) : visibleProducts.length === 0 ? (
                 <div className="px-3 py-3 text-xs text-zinc-500">
-                  {effectiveSupplierId ? (
-                    <>
-                      No matching products for this supplier.{" "}
-                      <button
-                        type="button"
-                        onClick={() => setSearchAllSuppliers(true)}
-                        className="font-medium text-cyan-400 underline-offset-2 hover:underline"
-                      >
-                        Search all products
-                      </button>
-                    </>
+                  {supplierId ? (
+                    hasQuery ? (
+                      <>No products match &quot;{query}&quot; for this supplier.</>
+                    ) : (
+                      "This supplier has no products in the catalog yet."
+                    )
                   ) : (
                     "No products found"
                   )}
+
+                  {showSuggestions && (
+                    <div className="mt-3 space-y-1.5 border-t border-zinc-800 pt-3">
+                      {isLoadingSuggestions ? (
+                        <p>Checking other suppliers...</p>
+                      ) : suggestions.length > 0 ? (
+                        <>
+                          <p className="flex items-center gap-1.5 font-medium text-zinc-400">
+                            <PackageSearch className="h-3.5 w-3.5" />
+                            Carried by other suppliers
+                          </p>
+                          {suggestions.map((s) => (
+                            <div key={s.id} className="flex items-center justify-between gap-2 py-0.5 text-zinc-500">
+                              <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                              <span className="flex-shrink-0 text-zinc-600">{s.supplierName}</span>
+                            </div>
+                          ))}
+                        </>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
               ) : (
-                visibleProducts.map((product) => (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => pickProduct(product)}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-zinc-800/60"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-zinc-200">{product.name}</span>
-                    {product.sku && <span className="flex-shrink-0 text-xs text-zinc-500">{product.sku}</span>}
-                  </button>
-                ))
+                <>
+                  {visibleProducts.map((product) => {
+                    const stock = stockByProductId.get(product.id);
+                    return (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => pickProduct(product)}
+                        className="flex w-full items-center justify-between gap-2 border-b border-zinc-800/60 px-3 py-2.5 text-left text-sm transition-colors duration-150 last:border-b-0 hover:bg-zinc-800/60"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-zinc-200">{product.name}</span>
+                          {product.sku && <span className="block truncate text-xs text-zinc-500">{product.sku}</span>}
+                        </span>
+                        {locationId && (
+                          <span className={cn("flex-shrink-0 text-xs tabular-nums", STATUS_STYLES[stock?.status ?? ""] ?? "text-zinc-600")}>
+                            {stock ? `${stock.qty}${stock.unitLabel ? ` ${stock.unitLabel}` : ""}` : "Not stocked here"}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {total > products.length && (
+                    <p className="px-3 py-2 text-xs text-zinc-600">
+                      +{total - products.length} more — refine your search to narrow results
+                    </p>
+                  )}
+                </>
               )}
             </div>
-          )}
-          {supplierId && (
-            <p className="mt-1.5 text-xs text-zinc-500">
-              {searchAllSuppliers ? (
-                <>
-                  Searching all products.{" "}
-                  <button
-                    type="button"
-                    onClick={() => setSearchAllSuppliers(false)}
-                    className="font-medium text-cyan-400 underline-offset-2 hover:underline"
-                  >
-                    Limit to this supplier
-                  </button>
-                </>
-              ) : (
-                <>
-                  Showing this supplier&apos;s products only.{" "}
-                  <button
-                    type="button"
-                    onClick={() => setSearchAllSuppliers(true)}
-                    className="font-medium text-cyan-400 underline-offset-2 hover:underline"
-                  >
-                    Search all products
-                  </button>
-                </>
-              )}
-            </p>
           )}
         </div>
       ) : (
