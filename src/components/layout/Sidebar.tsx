@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,20 +12,34 @@ import {
   ClipboardList,
   ClipboardCheck,
   CheckSquare,
-  ListChecks,
+  Eye,
   SlidersHorizontal,
   Boxes,
   History,
   BarChart3,
   LogOut,
   ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { LocationSwitcher } from "./LocationSwitcher";
 
-const baseNavLinks = [
+interface NavChild {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+interface NavLink {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: NavChild[];
+}
+
+const baseNavLinks: NavLink[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Package },
   { href: "/categories", label: "Categories", icon: FolderTree },
@@ -39,20 +54,119 @@ const baseNavLinks = [
 // Approval authority (approve/reject POs) is restricted to ADMIN/MANAGER on
 // the backend permission matrix — hide the queue from USER accounts who'd
 // only ever see an empty/forbidden page.
-const approvalsLink = { href: "/approvals", label: "Approvals", icon: CheckSquare };
+const approvalsLink: NavLink = { href: "/approvals", label: "Approvals", icon: CheckSquare };
 
 // stockMovement.getAll is adminProcedure (elevated roles only) server-side —
 // same reasoning as Approvals above.
-const stockMovementsLink = { href: "/stock-movements", label: "Stock Movements", icon: History };
+const stockMovementsLink: NavLink = { href: "/stock-movements", label: "Stock Movements", icon: History };
 
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
-// all adminProcedure — same reasoning as Approvals/Stock Movements above.
-// Count itself stays in baseNavLinks since every role counts.
-const countReviewLink = { href: "/count/review", label: "Count Review", icon: ListChecks };
-const countAdminLink = { href: "/count/admin", label: "Count Setup", icon: SlidersHorizontal };
+// all adminProcedure. Non-elevated users only ever see "Count" (the tally
+// screen) as a flat link — Review/Setup would just be empty/forbidden pages
+// for them, same reasoning as Approvals/Stock Movements. Elevated users get
+// all three grouped under one collapsible "Count" parent, matching v1's
+// submenu pattern instead of three separate top-level entries.
+const countLink: NavLink = {
+  href: "/count",
+  label: "Count",
+  icon: ClipboardCheck,
+  children: [
+    { href: "/count", label: "Perform Count", icon: ClipboardCheck },
+    { href: "/count/review", label: "Review Counts", icon: Eye },
+    { href: "/count/admin", label: "Count Setup", icon: SlidersHorizontal },
+  ],
+};
 
 interface SidebarProps {
   onNavigate?: () => void;
+}
+
+function NavParentWithChildren({
+  link,
+  parentActive,
+  isChildActive,
+  onNavigate,
+}: {
+  link: NavLink;
+  parentActive: boolean;
+  isChildActive: (href: string) => boolean;
+  onNavigate: (e: React.MouseEvent) => void;
+}) {
+  const [open, setOpen] = useState(parentActive);
+  const Icon = link.icon;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200",
+          parentActive
+            ? "bg-gradient-to-r from-cyan-500/15 to-transparent text-white"
+            : "text-zinc-400 hover:bg-zinc-800/40 hover:text-zinc-200"
+        )}
+      >
+        <div
+          className={cn(
+            "absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full transition-all duration-300",
+            parentActive
+              ? "bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.5)]"
+              : "scale-y-0 bg-zinc-600 group-hover:scale-y-75"
+          )}
+        />
+        <div
+          className={cn(
+            "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-200",
+            parentActive
+              ? "bg-cyan-500/20 text-cyan-400 ring-1 ring-inset ring-cyan-500/25"
+              : "bg-zinc-800/50 text-zinc-500 group-hover:bg-zinc-800 group-hover:text-zinc-300"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+        </div>
+        <span className="flex-1 text-left text-sm font-medium">{link.label}</span>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 flex-shrink-0 transition-transform duration-200",
+            open ? "rotate-0" : "-rotate-90",
+            parentActive ? "text-cyan-400" : "text-zinc-600"
+          )}
+        />
+      </button>
+
+      {open && link.children && (
+        <div className="ml-6 mt-0.5 space-y-0.5 border-l border-zinc-800 pl-2">
+          {link.children.map((child) => {
+            const ChildIcon = child.icon;
+            const active = isChildActive(child.href);
+
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                onClick={onNavigate}
+                className={cn(
+                  "group flex items-center gap-2.5 rounded-md px-2.5 py-2 transition-all duration-200",
+                  active ? "bg-cyan-500/10 text-white" : "text-zinc-500 hover:bg-zinc-800/40 hover:text-zinc-300"
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md transition-all duration-200",
+                    active ? "text-cyan-400" : "text-zinc-600 group-hover:text-zinc-400"
+                  )}
+                >
+                  <ChildIcon className="h-3.5 w-3.5" />
+                </div>
+                <span className={cn("text-xs font-medium", active && "text-cyan-100")}>{child.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function Sidebar({ onNavigate }: SidebarProps) {
@@ -61,26 +175,30 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, logout, isElevated } = useAuth();
   const allowNavigation = useNavigationGuard();
 
-  const navLinks = isElevated
+  const navLinks: NavLink[] = isElevated
     ? baseNavLinks.flatMap((link) => {
         if (link.href === "/purchase-orders") return [link, approvalsLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
-        if (link.href === "/count") return [link, countReviewLink, countAdminLink];
+        if (link.href === "/count") return [countLink];
         return [link];
       })
     : baseNavLinks;
 
   // Segment-boundary match, not a plain prefix check — "/stock-movements"
   // must not also light up the "/stock" link just because the strings
-  // happen to share a prefix. "/count" needs the same exact-match treatment
-  // as "/dashboard", but for the opposite reason: "/count/review" and
-  // "/count/admin" ARE genuinely nested under "/count" by URL structure (not
-  // string-prefix false positives), and both have their own sidebar entries
-  // — a prefix match would light up "Count" simultaneously with "Count
-  // Review"/"Count Setup" instead of just the one you're actually on.
-  const EXACT_MATCH_ONLY = new Set(["/dashboard", "/count"]);
+  // happen to share a prefix.
   const isActive = (href: string) =>
-    EXACT_MATCH_ONLY.has(href) ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+
+  // The "Count" parent lights up whenever the path is anywhere under /count
+  // (children decide their own exact-match highlight independently below).
+  const isCountParentActive = pathname === "/count" || pathname.startsWith("/count/");
+
+  // Children match exactly except Review/Setup, which own their own
+  // sub-routes (e.g. /count/review/[sessionId]) the same way top-level
+  // entries do elsewhere in this sidebar.
+  const isCountChildActive = (href: string) =>
+    href === "/count" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   function handleNavClick(e: React.MouseEvent) {
     if (!allowNavigation()) {
@@ -117,6 +235,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div className="space-y-1 p-3">
           {navLinks.map((link) => {
+            if (link.children) {
+              return (
+                <NavParentWithChildren
+                  key={link.href}
+                  link={link}
+                  parentActive={isCountParentActive}
+                  isChildActive={isCountChildActive}
+                  onNavigate={handleNavClick}
+                />
+              );
+            }
+
             const Icon = link.icon;
             const active = isActive(link.href);
 
