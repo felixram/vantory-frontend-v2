@@ -64,7 +64,12 @@ function AdminLocationPicker() {
   const router = useRouter();
 
   if (selectedLocationId) {
-    return <InventoryCountContent locationId={selectedLocationId} />;
+    return (
+      <InventoryCountContent
+        locationId={selectedLocationId}
+        onBackToLocationList={() => setSelectedLocationId("")}
+      />
+    );
   }
 
   return (
@@ -111,7 +116,16 @@ function AdminLocationPicker() {
   );
 }
 
-function InventoryCountContent({ locationId }: { locationId?: string }) {
+function InventoryCountContent({
+  locationId,
+  onBackToLocationList,
+}: {
+  locationId?: string;
+  /** Set only when reached via AdminLocationPicker — "back" should return to
+   * the location list (a same-page state, no history entry of its own)
+   * instead of leaving the count flow entirely. */
+  onBackToLocationList?: () => void;
+}) {
   const {
     session,
     entriesByCategory,
@@ -172,17 +186,28 @@ function InventoryCountContent({ locationId }: { locationId?: string }) {
     return () => clearTimeout(timer);
   }, [showOfflineNotice]);
 
+  // Leaving the count flow: back to the location list if we came from
+  // AdminLocationPicker (a same-page state change, not real navigation —
+  // router.back() wouldn't land there), otherwise to the dashboard.
+  const goBack = useCallback(() => {
+    if (onBackToLocationList) {
+      onBackToLocationList();
+    } else {
+      router.push("/dashboard");
+    }
+  }, [onBackToLocationList, router]);
+
   const handleBack = useCallback(() => {
     if (pendingCount > 0) {
       setShowBackDialog(true);
     } else {
-      router.push("/dashboard");
+      goBack();
     }
-  }, [pendingCount, router]);
+  }, [pendingCount, goBack]);
 
   const confirmBack = useCallback(() => {
-    router.push("/dashboard");
-  }, [router]);
+    goBack();
+  }, [goBack]);
 
   const categories = Array.from(entriesByCategory.keys());
 
@@ -231,7 +256,17 @@ function InventoryCountContent({ locationId }: { locationId?: string }) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 bg-zinc-950 px-6">
         <div className="absolute left-4 top-4">
-          <DetailBackButton fallbackHref="/dashboard" />
+          {onBackToLocationList ? (
+            <button
+              onClick={onBackToLocationList}
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-zinc-800 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back</span>
+            </button>
+          ) : (
+            <DetailBackButton fallbackHref="/dashboard" />
+          )}
         </div>
 
         <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500/10 ring-1 ring-emerald-500/20">
@@ -285,7 +320,17 @@ function InventoryCountContent({ locationId }: { locationId?: string }) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 bg-zinc-950 px-6">
         <div className="absolute left-4 top-4">
-          <DetailBackButton fallbackHref="/dashboard" />
+          {onBackToLocationList ? (
+            <button
+              onClick={onBackToLocationList}
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-zinc-800 text-zinc-400 transition-colors duration-150 hover:bg-zinc-800 hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">Back</span>
+            </button>
+          ) : (
+            <DetailBackButton fallbackHref="/dashboard" />
+          )}
         </div>
 
         <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-cyan-500/10 ring-1 ring-cyan-500/20">
