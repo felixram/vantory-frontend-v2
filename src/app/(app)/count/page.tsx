@@ -13,6 +13,7 @@ import {
   X,
   AlertTriangle,
   ArrowLeft,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocations } from "@/hooks/useLocations";
@@ -22,15 +23,6 @@ import { CategoryNav } from "@/components/count/CategoryNav";
 import { SyncStatusBar } from "@/components/count/SyncStatusBar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailBackButton } from "@/components/ui/detail-back-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 
 /**
  * CountPage — the tally screen for the current week's inventory count.
@@ -147,6 +139,7 @@ function InventoryCountContent({
     completedWeekId,
     completedSessionId,
     completedLocationId,
+    completedStatus,
     suggestedPOsCreated,
     rejectionReason,
   } = useInventoryCount(locationId);
@@ -158,10 +151,6 @@ function InventoryCountContent({
   const [showBackDialog, setShowBackDialog] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
   const [offlineNoticeDismissed, setOfflineNoticeDismissed] = useState(false);
-  const [showSuggestedPOsPrompt, setShowSuggestedPOsPrompt] = useState(false);
-  const [completeResult, setCompleteResult] = useState<{ session_id: string; location_id: string | null } | null>(
-    null,
-  );
 
   // Subscribe to browser online/offline events — setState only ever happens
   // inside these callbacks, never synchronously in the effect body.
@@ -234,12 +223,12 @@ function InventoryCountContent({
       ? (entriesByCategory.get(activeCategory) ?? [])
       : [];
 
+  // Note: completeSession (submission) never actually updates stock — that
+  // only happens on manager approval — so there's no "suggested POs" prompt
+  // here. The counter finds out on the Count Completed screen below
+  // (gated on completedStatus === "COMPLETED") once that's happened.
   const handleComplete = useCallback(async () => {
-    const result = await completeCount();
-    if (result?.hasLowStockItems && result.session_id && result.location_id) {
-      setCompleteResult({ session_id: result.session_id, location_id: result.location_id });
-      setShowSuggestedPOsPrompt(true);
-    }
+    await completeCount();
   }, [completeCount]);
 
   if (isInitializing) {
@@ -282,8 +271,21 @@ function InventoryCountContent({
           <p className="mt-1 text-xs text-zinc-600">A new count can be started next week.</p>
         </div>
 
+        {/* Stock only updates once a manager approves — getSuggestedPOs
+            rejects the request until then, so don't offer an action that
+            would just error. Let the counter know why instead. */}
+        {completedStatus === "PENDING_REVIEW" && (
+          <div className="flex w-full max-w-xs items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+            <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" />
+            <p className="text-sm text-amber-300">
+              Awaiting manager review. Stock levels and purchase-order suggestions will update once this count is
+              approved.
+            </p>
+          </div>
+        )}
+
         <div className="flex w-full max-w-xs flex-col gap-3">
-          {completedSessionId && completedLocationId && !suggestedPOsCreated && (
+          {completedStatus === "COMPLETED" && completedSessionId && completedLocationId && !suggestedPOsCreated && (
             <button
               onClick={() => router.push(`/count/suggested-pos?session_id=${completedSessionId}&location_id=${completedLocationId}`)}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10 text-base font-medium text-cyan-400 ring-1 ring-inset ring-cyan-500/25 transition-colors hover:from-cyan-500/30 hover:to-cyan-600/20"
@@ -299,18 +301,6 @@ function InventoryCountContent({
             Back to Dashboard
           </button>
         </div>
-
-        {/* Suggested POs prompt — shown right after count completion */}
-        <SuggestedPOsDialog
-          open={showSuggestedPOsPrompt}
-          onOpenChange={setShowSuggestedPOsPrompt}
-          onReview={() => {
-            setShowSuggestedPOsPrompt(false);
-            if (completeResult) {
-              router.push(`/count/suggested-pos?session_id=${completeResult.session_id}&location_id=${completeResult.location_id}`);
-            }
-          }}
-        />
       </div>
     );
   }
@@ -523,62 +513,6 @@ function InventoryCountContent({
         cancelText="Keep counting"
         onConfirm={confirmBack}
       />
-
-      {/* Suggested POs prompt after count completion */}
-      <SuggestedPOsDialog
-        open={showSuggestedPOsPrompt}
-        onOpenChange={setShowSuggestedPOsPrompt}
-        onReview={() => {
-          setShowSuggestedPOsPrompt(false);
-          if (completeResult) {
-            router.push(`/count/suggested-pos?session_id=${completeResult.session_id}&location_id=${completeResult.location_id}`);
-          }
-        }}
-      />
     </div>
-  );
-}
-
-function SuggestedPOsDialog({
-  open,
-  onOpenChange,
-  onReview,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onReview: () => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5 text-amber-400" />
-            Items Below Minimum Stock
-          </DialogTitle>
-          <DialogDescription>
-            Some items are below their minimum stock levels. Would you like to review suggested purchase orders to
-            bring them back up to par?
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <button
-            onClick={() => onOpenChange(false)}
-            className="rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-          >
-            Skip
-          </button>
-          <button
-            onClick={onReview}
-            className={cn(
-              "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-cyan-500/20 transition-opacity",
-            )}
-          >
-            <ShoppingCart className="h-4 w-4" />
-            Review Orders
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

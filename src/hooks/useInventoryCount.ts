@@ -28,6 +28,12 @@ export function useInventoryCount(locationId?: string) {
   const [completedSessionId, setCompletedSessionId] = useState<string | null>(null);
   const [completedLocationId, setCompletedLocationId] = useState<string | null>(null);
   const [suggestedPOsCreated, setSuggestedPOsCreated] = useState(false);
+  // "PENDING_REVIEW" (submitted, stock not touched yet) vs "COMPLETED"
+  // (a manager approved it — stock updated, suggested POs now queryable).
+  // getSuggestedPOs rejects anything that isn't COMPLETED, so the UI needs
+  // this distinction to avoid offering a "Review Suggested POs" action that
+  // errors until a manager actually reviews the count.
+  const [completedStatus, setCompletedStatus] = useState<string | null>(null);
   // Rejection banner state — shown once after a manager sends a session
   // back for recount; not persisted, only relevant for this page load.
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
@@ -170,6 +176,7 @@ export function useInventoryCount(locationId?: string) {
           setCompletedWeekId(data.session.week_identifier);
           setCompletedSessionId(data.session.id);
           setCompletedLocationId(data.session.location_id);
+          setCompletedStatus(data.session.status);
           setSuggestedPOsCreated(!!(data.session as { suggested_pos_created_at?: unknown }).suggested_pos_created_at);
         } else {
           await hydrateFromServer(data as Parameters<typeof hydrateFromServer>[0]);
@@ -290,6 +297,10 @@ export function useInventoryCount(locationId?: string) {
     setCompletedWeekId(currentSession.week_identifier);
     setCompletedSessionId(currentSession.id);
     setCompletedLocationId(currentSession.location_id);
+    // completeSession always transitions ACTIVE -> PENDING_REVIEW — no need
+    // to inspect the response for this, it's the only status this call ever
+    // produces.
+    setCompletedStatus("PENDING_REVIEW");
 
     return result;
   }, [flushDirtyEntries, completeSessionMutation]);
@@ -315,6 +326,7 @@ export function useInventoryCount(locationId?: string) {
           setCompletedWeekId(data.session.week_identifier);
           setCompletedSessionId(data.session.id);
           setCompletedLocationId(data.session.location_id);
+          setCompletedStatus(data.session.status);
           setSuggestedPOsCreated(!!(data.session as { suggested_pos_created_at?: unknown }).suggested_pos_created_at);
           setSession(null);
           setEntries([]);
@@ -427,6 +439,7 @@ export function useInventoryCount(locationId?: string) {
     completedWeekId,
     completedSessionId,
     completedLocationId,
+    completedStatus,
     suggestedPOsCreated,
     rejectionReason,
     countItem,
