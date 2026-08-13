@@ -47,6 +47,7 @@ function varianceClass(variance: number) {
  */
 export function CountReviewDetailClient({ session, entries }: CountReviewDetailClientProps) {
   const router = useRouter();
+  const utils = trpc.useUtils();
 
   // Local edits keyed by entry id, mirroring v1's CountReviewPage — lets
   // each keystroke update the input instantly while the mutation itself is
@@ -84,6 +85,12 @@ export function CountReviewDetailClient({ session, entries }: CountReviewDetailC
     const result = await approveMutation.mutateAsync({ session_id: session.id });
     setShowApproveDialog(false);
     toast.success(result.message);
+    // The counter's own /count page caches this session via
+    // getActiveSession (staleTime:0 + refetchOnMount:"always" still shows
+    // the cached value on the *first* render of a fresh mount before the
+    // background refetch resolves) — invalidate here so that refetch
+    // reflects the real post-approval status instead of racing it.
+    await utils.inventoryCount.getActiveSession.invalidate();
     if (result.hasLowStockItems && result.location_id) {
       setLowStockTarget({ session_id: result.session_id, location_id: result.location_id });
       setShowSuggestedPOsPrompt(true);
@@ -95,6 +102,7 @@ export function CountReviewDetailClient({ session, entries }: CountReviewDetailC
   async function handleReject(reason: string) {
     const result = await rejectMutation.mutateAsync({ session_id: session.id, reason });
     toast.success(result.message);
+    await utils.inventoryCount.getActiveSession.invalidate();
     router.push("/count/review");
   }
 

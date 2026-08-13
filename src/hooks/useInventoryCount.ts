@@ -22,7 +22,6 @@ export function useInventoryCount(locationId?: string) {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   const [pendingCount, setPendingCount] = useState(0);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [isHydrated, setIsHydrated] = useState(false);
   const [completedThisWeek, setCompletedThisWeek] = useState(false);
   const [completedWeekId, setCompletedWeekId] = useState<string | null>(null);
   const [completedSessionId, setCompletedSessionId] = useState<string | null>(null);
@@ -163,13 +162,20 @@ export function useInventoryCount(locationId?: string) {
     [],
   );
 
-  // Hydrate on initial load from server query
+  // Hydrate whenever fresh session data arrives — not just once on first
+  // mount. This used to gate on a one-shot `isHydrated` flag, so a
+  // background refetch (staleTime:0 + refetchOnMount:"always" picking up a
+  // status change — e.g. a manager approving or rejecting this count while
+  // the page stayed mounted) never made it into local state: the UI would
+  // freeze on whatever was true at first load. React Query's structural
+  // sharing means `data` only gets a new reference when the content
+  // actually changed, so re-running this on every `data` change can't loop.
   useEffect(() => {
     if (getActiveSessionQuery.isLoading) return;
-    if (isHydrated) return;
+
+    const data = getActiveSessionQuery.data;
 
     const hydrate = async () => {
-      const data = getActiveSessionQuery.data;
       if (data) {
         if (data.completedThisWeek) {
           setCompletedThisWeek(true);
@@ -179,15 +185,23 @@ export function useInventoryCount(locationId?: string) {
           setCompletedStatus(data.session.status);
           setSuggestedPOsCreated(!!(data.session as { suggested_pos_created_at?: unknown }).suggested_pos_created_at);
         } else {
+          // Reset in case a previous fetch had this session as completed
+          // (e.g. a manager just rejected it, reopening it as ACTIVE).
+          setCompletedThisWeek(false);
+          setCompletedWeekId(null);
           await hydrateFromServer(data as Parameters<typeof hydrateFromServer>[0]);
         }
+      } else {
+        setSession(null);
+        setEntries([]);
+        setCompletedThisWeek(false);
+        setCompletedWeekId(null);
       }
       setIsInitializing(false);
-      setIsHydrated(true);
     };
 
     hydrate();
-  }, [getActiveSessionQuery.data, getActiveSessionQuery.isLoading, hydrateFromServer, isHydrated]);
+  }, [getActiveSessionQuery.data, getActiveSessionQuery.isLoading, hydrateFromServer]);
 
   // Flush dirty entries to server
   const flushDirtyEntries = useCallback(async () => {
