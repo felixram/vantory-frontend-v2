@@ -34,10 +34,12 @@ function InfoScreen({ icon, title, message, href, linkLabel }: { icon: React.Rea
  * interactivity. Mirrors CountReviewDetailPage's fetch-then-render split.
  *
  * getSuggestedPOs throws BAD_REQUEST when the session isn't COMPLETED yet
- * or suggested POs were already created for it — both are expected races
- * (e.g. double-clicking through from the approve dialog, or revisiting a
- * stale link) rather than crashes, so they render an inline info screen
- * instead of an error boundary.
+ * (an expected race — e.g. double-clicking through from the approve dialog)
+ * rather than a crash, so it renders an inline info screen instead of an
+ * error boundary. Suppliers that already have a PO from this session aren't
+ * an error at all — they're excluded from suggestedPOs and reported via
+ * alreadyOrdered instead, so a revisit (partial creation, stale link) shows
+ * only what's still outstanding.
  */
 export default async function SuggestedPOsPage({ searchParams }: SuggestedPOsPageProps) {
   const { session_id: sessionId, location_id: locationId } = await searchParams;
@@ -80,6 +82,18 @@ export default async function SuggestedPOsPage({ searchParams }: SuggestedPOsPag
     throw error;
   }
 
+  if (data.suggestedPOs.length === 0 && data.alreadyOrdered.length > 0) {
+    return (
+      <InfoScreen
+        icon={<CheckCircle2 className="h-12 w-12 text-emerald-400" />}
+        title="Suggested Orders Already Created"
+        message={`All ${data.alreadyOrdered.length} suggested purchase order${data.alreadyOrdered.length !== 1 ? "s" : ""} from this count have already been created.`}
+        href="/purchase-orders"
+        linkLabel="View Purchase Orders"
+      />
+    );
+  }
+
   if (data.suggestedPOs.length === 0 && data.skipped.length === 0) {
     return (
       <InfoScreen
@@ -99,6 +113,7 @@ export default async function SuggestedPOsPage({ searchParams }: SuggestedPOsPag
       locationId={locationId}
       initialSuggestedPOs={data.suggestedPOs}
       initialSkipped={data.skipped}
+      initialAlreadyOrdered={data.alreadyOrdered}
     />
   );
 }

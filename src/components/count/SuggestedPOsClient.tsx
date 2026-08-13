@@ -22,6 +22,7 @@ type SuggestedPOsData = RouterOutputs["inventoryCount"]["getSuggestedPOs"];
 type SuggestedSupplierGroup = SuggestedPOsData["suggestedPOs"][number];
 type SuggestedItem = SuggestedSupplierGroup["items"][number];
 type SkippedItem = SuggestedPOsData["skipped"][number];
+type AlreadyOrderedEntry = SuggestedPOsData["alreadyOrdered"][number];
 
 interface EditableItem extends SuggestedItem {
   included: boolean;
@@ -38,6 +39,7 @@ interface SuggestedPOsClientProps {
   locationId: string;
   initialSuggestedPOs: SuggestedSupplierGroup[];
   initialSkipped: SkippedItem[];
+  initialAlreadyOrdered: AlreadyOrderedEntry[];
 }
 
 function calculateGroupSubtotal(items: EditableItem[]): number {
@@ -54,8 +56,15 @@ function calculateGroupSubtotal(items: EditableItem[]): number {
  * component above instead of a client-side useQuery (no loading/error
  * states to render here — the page already resolved those).
  */
-export function SuggestedPOsClient({ sessionId, locationId, initialSuggestedPOs, initialSkipped }: SuggestedPOsClientProps) {
+export function SuggestedPOsClient({
+  sessionId,
+  locationId,
+  initialSuggestedPOs,
+  initialSkipped,
+  initialAlreadyOrdered,
+}: SuggestedPOsClientProps) {
   const [showSkipped, setShowSkipped] = useState(false);
+  const [showAlreadyOrdered, setShowAlreadyOrdered] = useState(false);
   const [groups, setGroups] = useState<EditableSupplierGroup[]>(() =>
     initialSuggestedPOs.map((g) => ({
       ...g,
@@ -65,6 +74,7 @@ export function SuggestedPOsClient({ sessionId, locationId, initialSuggestedPOs,
   const [createdOrders, setCreatedOrders] = useState<
     { purchaseOrderId: string; poNumber: string; supplierId: string }[] | null
   >(null);
+  const [skippedSupplierNames, setSkippedSupplierNames] = useState<string[]>([]);
 
   const utils = trpc.useUtils();
   const createMutation = trpc.inventoryCount.createSuggestedPOs.useMutation({
@@ -72,6 +82,12 @@ export function SuggestedPOsClient({ sessionId, locationId, initialSuggestedPOs,
       utils.purchaseOrder.getAll.invalidate();
       toast.success(result.message);
       setCreatedOrders(result.orders);
+      // Map skipped supplier ids back to names using the groups that were
+      // actually submitted — those already had the name attached.
+      const nameById = new Map(groups.map((g) => [g.supplier_id, g.supplier_name]));
+      setSkippedSupplierNames(
+        result.skippedSupplierIds.map((id) => nameById.get(id) ?? "Unknown supplier"),
+      );
     },
     onError: (err) => toast.error(err.message || "Failed to create purchase orders"),
   });
@@ -118,14 +134,26 @@ export function SuggestedPOsClient({ sessionId, locationId, initialSuggestedPOs,
   }
 
   if (createdOrders) {
+    const allSkipped = createdOrders.length === 0 && skippedSupplierNames.length > 0;
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-zinc-950 px-6 text-center">
         <CheckCircle2 className="h-12 w-12 text-emerald-400" />
         <div>
           <h1 className="text-xl font-bold text-white">
-            {createdOrders.length} Purchase Order{createdOrders.length !== 1 ? "s" : ""} Created
+            {allSkipped
+              ? "Already Created"
+              : `${createdOrders.length} Purchase Order${createdOrders.length !== 1 ? "s" : ""} Created`}
           </h1>
-          <p className="mt-2 text-sm text-zinc-500">Review them below or head back to the dashboard.</p>
+          <p className="mt-2 text-sm text-zinc-500">
+            {allSkipped
+              ? "Every supplier in this batch already had an order from this count — nothing new was created."
+              : "Review them below or head back to the dashboard."}
+          </p>
+          {skippedSupplierNames.length > 0 && !allSkipped && (
+            <p className="mt-1 text-xs text-zinc-600">
+              Skipped (already ordered): {skippedSupplierNames.join(", ")}
+            </p>
+          )}
         </div>
         <div className="w-full max-w-sm space-y-2">
           {createdOrders.map((order) => (
@@ -320,6 +348,43 @@ export function SuggestedPOsClient({ sessionId, locationId, initialSuggestedPOs,
             </div>
           );
         })}
+
+        {/* Already ordered — suppliers that already got a PO from this count */}
+        {initialAlreadyOrdered.length > 0 && (
+          <div className="overflow-hidden rounded-xl border border-zinc-800/50 bg-zinc-900/30">
+            <button
+              type="button"
+              onClick={() => setShowAlreadyOrdered((v) => !v)}
+              className="flex w-full items-center justify-between px-4 py-3 text-sm text-zinc-500 transition-colors hover:text-zinc-400"
+            >
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                <span>
+                  {initialAlreadyOrdered.length} supplier{initialAlreadyOrdered.length !== 1 ? "s" : ""} already
+                  ordered
+                </span>
+              </div>
+              {showAlreadyOrdered ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </button>
+            {showAlreadyOrdered && (
+              <div className="space-y-1.5 border-t border-zinc-800/30 px-4 py-2">
+                {initialAlreadyOrdered.map((entry) => (
+                  <Link
+                    key={entry.supplier_id}
+                    href={`/purchase-orders/${entry.purchaseOrderId}`}
+                    className="flex items-center justify-between gap-2 py-1 text-xs text-zinc-500 transition-colors hover:text-cyan-400"
+                  >
+                    <span>{entry.supplier_name}</span>
+                    <span className="flex items-center gap-1 text-zinc-600">
+                      {entry.poNumber}
+                      <ExternalLink className="h-3 w-3" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Skipped items */}
         {initialSkipped.length > 0 && (
