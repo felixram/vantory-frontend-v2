@@ -144,6 +144,7 @@ function InventoryCountContent({
     rejectionReason,
   } = useInventoryCount(locationId);
 
+  const { isElevated } = useAuth();
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -281,6 +282,17 @@ function InventoryCountContent({
               Awaiting manager review. Stock levels and purchase-order suggestions will update once this count is
               approved.
             </p>
+          </div>
+        )}
+
+        {/* Elevated users skip review entirely — mirror the amber notice
+            above with an explicit positive confirmation instead of just
+            silently not showing it, so the "no review needed" behavior
+            reads as intentional rather than looking like a missing state. */}
+        {completedStatus === "COMPLETED" && (
+          <div className="flex w-full max-w-xs items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-400" />
+            <p className="text-sm text-emerald-300">Stock updated — no review needed.</p>
           </div>
         )}
 
@@ -496,8 +508,12 @@ function InventoryCountContent({
         open={showCompleteDialog}
         onOpenChange={setShowCompleteDialog}
         title="Complete inventory count?"
-        description={`This will update stock quantities for all counted items and create stock movement records for any variances. This action cannot be undone. ${totalCounted} items counted · ${session.week_identifier}.`}
-        confirmText="Confirm & Update Stock"
+        description={
+          isElevated
+            ? `This will update stock quantities for all counted items and create stock movement records for any variances. This action cannot be undone. ${totalCounted} items counted · ${session.week_identifier}.`
+            : `This will submit your count for manager review. Stock won't update until it's approved. ${totalCounted} items counted · ${session.week_identifier}.`
+        }
+        confirmText={isElevated ? "Confirm & Update Stock" : "Submit for Review"}
         isLoading={isCompleting}
         onConfirm={handleComplete}
       />

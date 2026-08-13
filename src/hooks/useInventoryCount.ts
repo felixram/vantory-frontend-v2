@@ -311,10 +311,10 @@ export function useInventoryCount(locationId?: string) {
     setCompletedWeekId(currentSession.week_identifier);
     setCompletedSessionId(currentSession.id);
     setCompletedLocationId(currentSession.location_id);
-    // completeSession always transitions ACTIVE -> PENDING_REVIEW — no need
-    // to inspect the response for this, it's the only status this call ever
-    // produces.
-    setCompletedStatus("PENDING_REVIEW");
+    // Elevated users (MANAGER/ADMIN) skip review entirely and land straight
+    // on COMPLETED; regular USERs still go to PENDING_REVIEW. The backend
+    // tells us which happened rather than us assuming one outcome.
+    setCompletedStatus(result.status);
 
     return result;
   }, [flushDirtyEntries, completeSessionMutation]);
