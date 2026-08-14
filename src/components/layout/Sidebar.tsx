@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Boxes,
   History,
+  Receipt,
   BarChart3,
   LogOut,
   ChevronRight,
@@ -59,6 +60,12 @@ const approvalsLink: NavLink = { href: "/approvals", label: "Approvals", icon: C
 // stockMovement.getAll is adminProcedure (elevated roles only) server-side —
 // same reasoning as Approvals above.
 const stockMovementsLink: NavLink = { href: "/stock-movements", label: "Stock Movements", icon: History };
+
+// invoice.getAll/getById aren't hard-gated server-side (authedProcedure), but
+// v1 keeps "Invoices" out of the nav for non-elevated users as a deliberate
+// UX choice — front-line staff don't need to browse invoice matching/review.
+// Direct navigation still works for everyone; only nav visibility differs.
+const invoicesLink: NavLink = { href: "/invoices", label: "Invoices", icon: Receipt };
 
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
 // all adminProcedure. Non-elevated users only ever see "Count" (the tally
@@ -177,7 +184,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
   const navLinks: NavLink[] = isElevated
     ? baseNavLinks.flatMap((link) => {
-        if (link.href === "/purchase-orders") return [link, approvalsLink];
+        if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
         return [link];
