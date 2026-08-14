@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
+import { trpc } from "@/lib/trpc";
 import { LocationSwitcher } from "./LocationSwitcher";
 
 interface NavChild {
@@ -182,6 +183,12 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const { user, logout, isElevated } = useAuth();
   const allowNavigation = useNavigationGuard();
 
+  const { data: invoiceStats } = trpc.invoice.getStats.useQuery(undefined, {
+    enabled: isElevated,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
+
   const navLinks: NavLink[] = isElevated
     ? baseNavLinks.flatMap((link) => {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
@@ -288,6 +295,11 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                   <Icon className="h-4 w-4" />
                 </div>
                 <span className="flex-1 text-sm font-medium">{link.label}</span>
+                {link.href === "/invoices" && !!invoiceStats?.pendingReview && (
+                  <span className="flex h-5 min-w-[1.25rem] flex-shrink-0 items-center justify-center rounded-full bg-amber-500/20 px-1.5 text-[10px] font-bold text-amber-400">
+                    {invoiceStats.pendingReview}
+                  </span>
+                )}
                 <ChevronRight
                   className={cn(
                     "h-4 w-4 transition-all duration-200",

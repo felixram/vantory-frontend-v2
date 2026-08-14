@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Upload, FileText } from "lucide-react";
+import { useInvoiceUpload } from "@/hooks/useInvoiceUpload";
+import { useLocations } from "@/hooks/useLocations";
+import { useAuth } from "@/hooks/useAuth";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Combobox } from "@/components/products/Combobox";
+
+/** Header "Upload Invoice" trigger + dialog, mirrors AddStockButton's split-out pattern in StockFilters.tsx. */
+export function InvoiceUploadButton() {
+  const router = useRouter();
+  const { isElevated } = useAuth();
+  const { locations } = useLocations();
+  const { upload, isUploading } = useInvoiceUpload();
+
+  const [open, setOpen] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [locationId, setLocationId] = useState("");
+
+  function handleOpenChange(next: boolean) {
+    if (isUploading) return;
+    if (!next) {
+      setFiles([]);
+      setLocationId("");
+    }
+    setOpen(next);
+  }
+
+  async function handleUpload() {
+    if (files.length === 0) return;
+    const ids = await upload(files, { location_id: locationId || null });
+    if (ids && ids.length > 0) {
+      toast.success(`${ids.length} invoice${ids.length > 1 ? "s" : ""} uploaded and processing`);
+      handleOpenChange(false);
+      router.push(`/invoices/${ids[0]}`);
+    }
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-500 transition-colors hover:border-indigo-500/30 hover:bg-indigo-950/30 hover:text-indigo-400"
+        title="Upload invoice"
+      >
+        <Upload className="h-4 w-4" />
+      </button>
+
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Upload Invoice</DialogTitle>
+            <DialogDescription>Upload PDF or image files to process</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-800/50 px-4 py-8 transition-colors hover:border-indigo-500/40 hover:bg-indigo-950/20">
+              <Upload className="h-8 w-8 text-zinc-500" />
+              <span className="text-sm text-zinc-400">
+                {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to browse or drop files here"}
+              </span>
+              <span className="text-xs text-zinc-600">PDF, JPEG, PNG, WebP, HEIC (max 10MB)</span>
+              <input
+                type="file"
+                className="hidden"
+                accept=".pdf,image/*"
+                multiple
+                onChange={(e) => {
+                  if (e.target.files) setFiles(Array.from(e.target.files));
+                }}
+              />
+            </label>
+
+            {files.length > 0 && (
+              <div className="space-y-1">
+                {files.map((file, i) => (
+                  <div key={i} className="flex items-center gap-2 rounded-lg bg-zinc-800/50 px-3 py-2 text-sm">
+                    <FileText className="h-4 w-4 shrink-0 text-indigo-400" />
+                    <span className="truncate text-zinc-300">{file.name}</span>
+                    <span className="ml-auto shrink-0 text-xs text-zinc-600">{(file.size / 1024).toFixed(0)}KB</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isElevated && (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-zinc-400">Location (optional)</label>
+                <Combobox value={locationId} options={locations} onChange={setLocationId} placeholder="Select location" clearLabel="No location" />
+              </div>
+            )}
+
+            <button
+              onClick={handleUpload}
+              disabled={files.length === 0 || isUploading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all hover:from-indigo-600 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isUploading ? (
+                <>
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4" />
+                  Upload {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""}` : ""}
+                </>
+              )}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

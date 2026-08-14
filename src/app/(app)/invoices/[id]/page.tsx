@@ -7,6 +7,10 @@ import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { InvoiceStatusBadge } from "@/components/invoices/InvoiceStatusBadge";
 import { InvoiceDocumentSection } from "@/components/invoices/InvoiceDocumentSection";
 import { InvoiceItemsTable } from "@/components/invoices/InvoiceItemsTable";
+import { InvoiceMatchEditor } from "@/components/invoices/InvoiceMatchEditor";
+import { InvoiceActions } from "@/components/invoices/InvoiceActions";
+import { InvoiceStatusPoller } from "@/components/invoices/InvoiceStatusPoller";
+import { INVOICE_REVIEW_STATES } from "@/lib/constants/invoiceStatus";
 import { cn } from "@/lib/utils";
 
 interface InvoiceDetailPageProps {
@@ -19,10 +23,12 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
 
   let invoice;
   let fileData;
+  let currentUser;
   try {
-    [invoice, fileData] = await Promise.all([
+    [invoice, fileData, currentUser] = await Promise.all([
       trpc.invoice.getById.query({ id }),
       trpc.invoice.getFileUrl.query({ invoiceId: id }).catch(() => null),
+      trpc.auth.current.query(),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -34,8 +40,12 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
     throw error;
   }
 
+  const isElevated = currentUser.role === "ADMIN" || currentUser.role === "MANAGER";
+  const isEditable = isElevated && INVOICE_REVIEW_STATES.includes(invoice.status as (typeof INVOICE_REVIEW_STATES)[number]);
+
   return (
     <div className="min-h-screen bg-zinc-950 p-4 lg:p-6">
+      <InvoiceStatusPoller status={invoice.status} />
       <div className="mx-auto max-w-[1600px]">
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -53,6 +63,12 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
             </div>
           </div>
         </div>
+
+        {isElevated && (
+          <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: "50ms", animationFillMode: "both" }}>
+            <InvoiceActions invoiceId={invoice.id} status={invoice.status} />
+          </div>
+        )}
 
         {/* Metadata cards row */}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3 animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: "100ms", animationFillMode: "both" }}>
@@ -93,39 +109,50 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
             </div>
           </div>
 
-          {/* Matched Supplier */}
-          <div className={cn("rounded-2xl border p-5", invoice.matchedSupplier ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
-            <div className="flex items-center gap-2">
-              <Building2 className={cn("h-4 w-4", invoice.matchedSupplier ? "text-indigo-400" : "text-amber-400")} />
-              <h3 className="text-sm font-medium text-zinc-400">Matched Supplier</h3>
-            </div>
-            {invoice.matchedSupplier ? (
-              <p className="mt-2 text-sm text-zinc-300">{invoice.matchedSupplier.name}</p>
-            ) : (
-              <p className="mt-2 text-sm text-amber-400">No supplier matched</p>
-            )}
-          </div>
-
-          {/* Matched PO */}
-          <div className={cn("rounded-2xl border p-5", invoice.matchedPurchaseOrder ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
-            <div className="flex items-center gap-2">
-              <ClipboardList className={cn("h-4 w-4", invoice.matchedPurchaseOrder ? "text-indigo-400" : "text-amber-400")} />
-              <h3 className="text-sm font-medium text-zinc-400">Matched Purchase Order</h3>
-            </div>
-            {invoice.matchedPurchaseOrder ? (
-              <div className="mt-2 flex items-center gap-2">
-                <span className="text-sm text-zinc-300">
-                  PO #{invoice.matchedPurchaseOrder.po_number || invoice.matchedPurchaseOrder.id.slice(0, 8)}
-                </span>
-                <Link href={`/purchase-orders/${invoice.matchedPurchaseOrder.id}`} className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
-                  <ExternalLink className="h-3 w-3" />
-                  View PO
-                </Link>
+          {isEditable ? (
+            <InvoiceMatchEditor
+              invoiceId={invoice.id}
+              matchedSupplierId={invoice.matched_supplier_id}
+              matchedPurchaseOrderId={invoice.matched_purchase_order_id}
+              matchedPurchaseOrderNumber={invoice.matchedPurchaseOrder?.po_number ?? null}
+            />
+          ) : (
+            <>
+              {/* Matched Supplier */}
+              <div className={cn("rounded-2xl border p-5", invoice.matchedSupplier ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
+                <div className="flex items-center gap-2">
+                  <Building2 className={cn("h-4 w-4", invoice.matchedSupplier ? "text-indigo-400" : "text-amber-400")} />
+                  <h3 className="text-sm font-medium text-zinc-400">Matched Supplier</h3>
+                </div>
+                {invoice.matchedSupplier ? (
+                  <p className="mt-2 text-sm text-zinc-300">{invoice.matchedSupplier.name}</p>
+                ) : (
+                  <p className="mt-2 text-sm text-amber-400">No supplier matched</p>
+                )}
               </div>
-            ) : (
-              <p className="mt-2 text-sm text-amber-400">No purchase order matched</p>
-            )}
-          </div>
+
+              {/* Matched PO */}
+              <div className={cn("rounded-2xl border p-5", invoice.matchedPurchaseOrder ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
+                <div className="flex items-center gap-2">
+                  <ClipboardList className={cn("h-4 w-4", invoice.matchedPurchaseOrder ? "text-indigo-400" : "text-amber-400")} />
+                  <h3 className="text-sm font-medium text-zinc-400">Matched Purchase Order</h3>
+                </div>
+                {invoice.matchedPurchaseOrder ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-sm text-zinc-300">
+                      PO #{invoice.matchedPurchaseOrder.po_number || invoice.matchedPurchaseOrder.id.slice(0, 8)}
+                    </span>
+                    <Link href={`/purchase-orders/${invoice.matchedPurchaseOrder.id}`} className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
+                      <ExternalLink className="h-3 w-3" />
+                      View PO
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-amber-400">No purchase order matched</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Document Viewer */}
@@ -139,7 +166,13 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
               {invoice.items && <span className="ml-2 text-zinc-600">({invoice.items.length})</span>}
             </h3>
           </div>
-          <InvoiceItemsTable items={invoice.items || []} invoiceSubtotal={invoice.subtotal} invoiceTaxAmount={invoice.tax_amount} invoiceTotal={invoice.total} />
+          <InvoiceItemsTable
+            items={invoice.items || []}
+            invoiceSubtotal={invoice.subtotal}
+            invoiceTaxAmount={invoice.tax_amount}
+            invoiceTotal={invoice.total}
+            isEditable={isEditable}
+          />
         </div>
 
         {/* Review info */}

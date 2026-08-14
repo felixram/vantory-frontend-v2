@@ -1,13 +1,22 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Package, AlertTriangle, PackageX } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { lineTotalWithDiscount } from "@/lib/discountMath";
 import { DiscrepancyBadge } from "./DiscrepancyBadge";
+import { InvoiceProductPicker } from "./InvoiceProductPicker";
 
 interface InvoiceItem {
   id: string;
   extracted_name: string | null;
   extracted_qty: number | null;
   extracted_unit_price: number | null;
+  matched_product_id: string | null;
+  confirmed_product_id: string | null;
   confirmed_qty: number | null;
   confirmed_unit_price: number | null;
   has_qty_discrepancy: boolean;
@@ -30,6 +39,8 @@ interface InvoiceItemsTableProps {
   invoiceSubtotal?: number | null;
   invoiceTaxAmount?: number | null;
   invoiceTotal?: number | null;
+  /** Enables product matching, qty/price editing, and OOS/taxable toggles. Only valid while the invoice is REVIEW/MATCHED and the viewer is elevated. */
+  isEditable?: boolean;
 }
 
 // Grid ratios — desktop: 4.4 : 4.3 : 1 : 1 : 1 : 3.3 (Description, Product, Qty,
@@ -39,8 +50,10 @@ interface InvoiceItemsTableProps {
 // specific to this one table, not worth a theme-level custom utility.
 const GRID_COLS = "grid-cols-[6fr_2fr_2fr_2fr] sm:grid-cols-[4.4fr_4.3fr_1fr_1fr_1fr_3.3fr]";
 
-function ItemRow({ item }: { item: InvoiceItem }) {
+function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean }) {
+  const router = useRouter();
   const resolvedProduct = item.confirmedProduct || item.matchedProduct;
+  const resolvedProductId = item.confirmed_product_id || item.matched_product_id || "";
   const displayName = item.extracted_name || "Unnamed item";
 
   const qty = item.confirmed_qty ?? item.extracted_qty ?? 0;
@@ -48,8 +61,45 @@ function ItemRow({ item }: { item: InvoiceItem }) {
   const discount = item.extracted_discount_percent ?? 0;
   const lineTotal = lineTotalWithDiscount(qty, unitPrice, discount);
 
+  const [editQty, setEditQty] = useState(String(qty));
+  const [editPrice, setEditPrice] = useState(String(unitPrice));
+
   const hasQtyDiscrepancy = item.has_qty_discrepancy;
   const hasPriceDiscrepancy = item.has_price_discrepancy;
+
+  const updateMatchMutation = trpc.invoice.updateItemMatch.useMutation({
+    onSuccess: () => router.refresh(),
+    onError: (err) => toast.error(err.message || "Failed to update item"),
+  });
+  const toggleOOSMutation = trpc.invoice.toggleOutOfStock.useMutation({
+    onSuccess: () => router.refresh(),
+    onError: (err) => toast.error(err.message || "Failed to update item"),
+  });
+  const toggleTaxableMutation = trpc.invoice.toggleItemTaxable.useMutation({
+    onSuccess: () => router.refresh(),
+    onError: (err) => toast.error(err.message || "Failed to update item"),
+  });
+
+  const isUpdating = updateMatchMutation.isPending || toggleOOSMutation.isPending || toggleTaxableMutation.isPending;
+
+  const handleProductChange = useCallback(
+    (productId: string) => {
+      updateMatchMutation.mutate({ invoiceItemId: item.id, productId });
+    },
+    [item.id, updateMatchMutation]
+  );
+
+  const handleQtyBlur = useCallback(() => {
+    const numQty = Number(editQty);
+    if (!resolvedProductId || isNaN(numQty) || numQty === qty) return;
+    updateMatchMutation.mutate({ invoiceItemId: item.id, productId: resolvedProductId, qty: numQty });
+  }, [item.id, resolvedProductId, editQty, qty, updateMatchMutation]);
+
+  const handlePriceBlur = useCallback(() => {
+    const numPrice = Number(editPrice);
+    if (!resolvedProductId || isNaN(numPrice) || numPrice === unitPrice) return;
+    updateMatchMutation.mutate({ invoiceItemId: item.id, productId: resolvedProductId, unitPrice: numPrice });
+  }, [item.id, resolvedProductId, editPrice, unitPrice, updateMatchMutation]);
 
   return (
     <div
@@ -75,17 +125,62 @@ function ItemRow({ item }: { item: InvoiceItem }) {
               >
                 {displayName}
               </p>
-              {item.is_out_of_stock && (
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[9px] font-medium text-red-400">
-                  <PackageX className="h-2.5 w-2.5" />
-                  OOS
-                </span>
-              )}
+              {item.is_out_of_stock ? (
+                isEditable ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleOOSMutation.mutate({ invoiceItemId: item.id })}
+                    disabled={isUpdating}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[9px] font-medium text-red-400 transition-colors hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                    title="Unmark out of stock"
+                  >
+                    <PackageX className="h-2.5 w-2.5" />
+                    OOS
+                  </button>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[9px] font-medium text-red-400">
+                    <PackageX className="h-2.5 w-2.5" />
+                    OOS
+                  </span>
+                )
+              ) : isEditable ? (
+                <button
+                  type="button"
+                  onClick={() => toggleOOSMutation.mutate({ invoiceItemId: item.id })}
+                  disabled={isUpdating}
+                  className="shrink-0 rounded-full p-0.5 text-zinc-600 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Mark as out of stock"
+                >
+                  <PackageX className="h-3 w-3" />
+                </button>
+              ) : null}
               {/* Tax badge */}
               {item.is_taxable ? (
-                <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400">
-                  T
-                </span>
+                isEditable ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleTaxableMutation.mutate({ invoiceItemId: item.id })}
+                    disabled={isUpdating}
+                    className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400 transition-colors hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                    title="Mark as non-taxable"
+                  >
+                    T
+                  </button>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400">
+                    T
+                  </span>
+                )
+              ) : isEditable ? (
+                <button
+                  type="button"
+                  onClick={() => toggleTaxableMutation.mutate({ invoiceItemId: item.id })}
+                  disabled={isUpdating}
+                  className="inline-flex shrink-0 items-center rounded-full bg-zinc-700/30 px-1.5 py-0.5 text-[9px] font-medium text-zinc-500 transition-colors hover:bg-zinc-700/50 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Mark as taxable"
+                >
+                  NT
+                </button>
               ) : (
                 <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-700/30 px-1.5 py-0.5 text-[9px] font-medium text-zinc-500">
                   NT
@@ -119,7 +214,15 @@ function ItemRow({ item }: { item: InvoiceItem }) {
 
         {/* Product — hidden on mobile */}
         <div className="hidden sm:flex items-center min-w-0">
-          {resolvedProduct ? (
+          {isEditable ? (
+            <InvoiceProductPicker
+              value={resolvedProductId}
+              selectedLabel={resolvedProduct?.name}
+              onChange={handleProductChange}
+              disabled={isUpdating}
+              className="w-full"
+            />
+          ) : resolvedProduct ? (
             <div className="flex items-center gap-1.5 min-w-0">
               <Package className="h-3 w-3 shrink-0 text-zinc-600" />
               <span className="truncate text-sm text-zinc-300">{resolvedProduct.name}</span>
@@ -131,16 +234,37 @@ function ItemRow({ item }: { item: InvoiceItem }) {
 
         {/* Qty */}
         <div className="flex items-center justify-end">
-          <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>
-            {qty}
-          </span>
+          {isEditable ? (
+            <input
+              type="number"
+              value={editQty}
+              onChange={(e) => setEditQty(e.target.value)}
+              onBlur={handleQtyBlur}
+              disabled={isUpdating}
+              className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-right text-sm text-zinc-300 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          ) : (
+            <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>{qty}</span>
+          )}
         </div>
 
         {/* Price */}
         <div className="flex items-center justify-end">
-          <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>
-            ${Number(unitPrice).toFixed(2)}
-          </span>
+          {isEditable ? (
+            <input
+              type="number"
+              step="0.01"
+              value={editPrice}
+              onChange={(e) => setEditPrice(e.target.value)}
+              onBlur={handlePriceBlur}
+              disabled={isUpdating}
+              className="w-full rounded border border-zinc-700 bg-zinc-800 px-1 py-1 text-right text-sm text-zinc-300 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          ) : (
+            <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>
+              ${Number(unitPrice).toFixed(2)}
+            </span>
+          )}
         </div>
 
         {/* Total */}
@@ -171,7 +295,7 @@ function ItemRow({ item }: { item: InvoiceItem }) {
   );
 }
 
-export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, invoiceTotal }: InvoiceItemsTableProps) {
+export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, invoiceTotal, isEditable = false }: InvoiceItemsTableProps) {
   if (!items || items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-6">
@@ -225,7 +349,7 @@ export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, in
 
       {/* Rows */}
       {items.map((item) => (
-        <ItemRow key={item.id} item={item} />
+        <ItemRow key={item.id} item={item} isEditable={isEditable} />
       ))}
 
       {/* Footer — Subtotal / Tax / Total */}

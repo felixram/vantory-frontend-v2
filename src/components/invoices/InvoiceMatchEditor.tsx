@@ -1,0 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { toast } from "sonner";
+import { Building2, ClipboardList, ExternalLink } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { useSuppliers } from "@/hooks/useSuppliers";
+import { usePurchaseOrdersForSupplier } from "@/hooks/usePurchaseOrdersForSupplier";
+import { Combobox } from "@/components/products/Combobox";
+import { cn } from "@/lib/utils";
+
+interface InvoiceMatchEditorProps {
+  invoiceId: string;
+  matchedSupplierId: string | null;
+  matchedPurchaseOrderId: string | null;
+  matchedPurchaseOrderNumber: string | null;
+}
+
+/** Editable supplier + matched-PO cards for a REVIEW/MATCHED invoice — the interactive counterpart to the static cards phase 1 built. */
+export function InvoiceMatchEditor({
+  invoiceId,
+  matchedSupplierId,
+  matchedPurchaseOrderId,
+  matchedPurchaseOrderNumber,
+}: InvoiceMatchEditorProps) {
+  const router = useRouter();
+  const { suppliers } = useSuppliers();
+  const [supplierId, setSupplierId] = useState(matchedSupplierId ?? "");
+  const [poId, setPoId] = useState(matchedPurchaseOrderId ?? "");
+  const { purchaseOrders, isLoading: isLoadingPOs } = usePurchaseOrdersForSupplier(supplierId || null);
+
+  // Local state is seeded from props once and updated optimistically on
+  // every change (below) — no need to resync from props via an effect,
+  // since a solo editor's own change already keeps the two in lockstep,
+  // and router.refresh() after a successful mutation just confirms it.
+  const updateMutation = trpc.invoice.updateMatch.useMutation({
+    onSuccess: () => router.refresh(),
+    onError: (err) => toast.error(err.message || "Failed to update match"),
+  });
+
+  function handleSupplierChange(id: string) {
+    setSupplierId(id);
+    setPoId(""); // a PO belongs to one supplier — clear it locally until the refreshed data confirms the new pairing
+    updateMutation.mutate({ invoiceId, supplierId: id || null, purchaseOrderId: null });
+  }
+
+  function handlePoChange(id: string) {
+    setPoId(id);
+    updateMutation.mutate({ invoiceId, purchaseOrderId: id || null });
+  }
+
+  const poOptions = purchaseOrders.map((po) => ({ id: po.id, name: po.po_number || po.id.slice(0, 8) }));
+  // Guarantee the currently-matched PO always resolves to a label, even
+  // before the supplier-scoped fetch above has loaded (or if it's since
+  // fallen outside that scope) — otherwise the Combobox shows a blank value.
+  if (matchedPurchaseOrderId && matchedPurchaseOrderId === poId && !poOptions.some((o) => o.id === matchedPurchaseOrderId)) {
+    poOptions.unshift({ id: matchedPurchaseOrderId, name: matchedPurchaseOrderNumber || matchedPurchaseOrderId.slice(0, 8) });
+  }
+
+  return (
+    <>
+      {/* Matched Supplier */}
+      <div className={cn("rounded-2xl border p-5", matchedSupplierId ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
+        <div className="flex items-center gap-2">
+          <Building2 className={cn("h-4 w-4", matchedSupplierId ? "text-indigo-400" : "text-amber-400")} />
+          <h3 className="text-sm font-medium text-zinc-400">Matched Supplier</h3>
+        </div>
+        <div className="mt-2">
+          <Combobox
+            value={supplierId}
+            options={suppliers}
+            onChange={handleSupplierChange}
+            placeholder="Select supplier..."
+            clearLabel="No supplier"
+            disabled={updateMutation.isPending}
+          />
+          {!matchedSupplierId && !supplierId && <p className="mt-1.5 text-xs text-amber-400">No supplier matched</p>}
+        </div>
+      </div>
+
+      {/* Matched PO */}
+      <div className={cn("rounded-2xl border p-5", matchedPurchaseOrderId ? "border-indigo-900/20 bg-zinc-900/80" : "border-amber-500/20 bg-amber-500/5")}>
+        <div className="flex items-center gap-2">
+          <ClipboardList className={cn("h-4 w-4", matchedPurchaseOrderId ? "text-indigo-400" : "text-amber-400")} />
+          <h3 className="text-sm font-medium text-zinc-400">Matched Purchase Order</h3>
+        </div>
+        <div className="mt-2">
+          <Combobox
+            value={poId}
+            options={poOptions}
+            onChange={handlePoChange}
+            placeholder={supplierId ? "Select PO..." : "Select a supplier first"}
+            clearLabel="No purchase order"
+            disabled={updateMutation.isPending || !supplierId}
+            isLoading={isLoadingPOs}
+          />
+          {!matchedPurchaseOrderId && !poId && <p className="mt-1.5 text-xs text-amber-400">No purchase order matched</p>}
+          {matchedPurchaseOrderId && matchedPurchaseOrderId === poId && (
+            <Link href={`/purchase-orders/${matchedPurchaseOrderId}`} className="mt-1.5 inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
+              <ExternalLink className="h-3 w-3" />
+              View PO
+            </Link>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
