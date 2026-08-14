@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 // inside createServerTrpc() — force dynamic explicitly instead.
 export const dynamic = "force-dynamic";
 import { CountSortOrderBuilder } from "@/components/count/CountSortOrderBuilder";
-import { MagicLinkGenerator } from "@/components/count/MagicLinkGenerator";
+import { CountReminderSettings } from "@/components/count/CountReminderSettings";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
 
@@ -71,7 +71,7 @@ export default async function CountAdminPage() {
       <Tabs defaultValue="sort-order">
         <TabsList className="w-full max-w-md sm:w-auto">
           <TabsTrigger value="sort-order">Count Order</TabsTrigger>
-          <TabsTrigger value="magic-links">Magic Links</TabsTrigger>
+          <TabsTrigger value="reminders">Reminders</TabsTrigger>
         </TabsList>
 
         <TabsContent value="sort-order" className="pt-6">
@@ -82,8 +82,8 @@ export default async function CountAdminPage() {
           />
         </TabsContent>
 
-        <TabsContent value="magic-links" className="pt-6">
-          <MagicLinkGenerator locations={locations} isAdmin={isAdmin} defaultLocationId={currentUser.location_id} />
+        <TabsContent value="reminders" className="pt-6">
+          <CountReminderSettings locations={locations} isAdmin={isAdmin} defaultLocationId={currentUser.location_id} />
         </TabsContent>
       </Tabs>
     </div>
