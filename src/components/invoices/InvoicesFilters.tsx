@@ -7,6 +7,7 @@ import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocations } from "@/hooks/useLocations";
 import { FilterSelect } from "@/components/products/FilterSelect";
+import { LocationLockedBadge } from "@/components/shared/LocationLockedBadge";
 import { INVOICE_STATUS, STATUS_STYLES, type InvoiceStatus } from "@/lib/constants/invoiceStatus";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,8 @@ interface InvoicesFiltersProps {
   status: string;
   location: string;
   stats?: InvoiceStats;
+  /** When set, the sidebar has a location locked — show that instead of the Locations picker. */
+  lockedLocationName?: string | null;
 }
 
 const STATUS_TABS: { value: InvoiceStatus | ""; label: string }[] = [
@@ -36,7 +39,7 @@ function tabCount(value: InvoiceStatus | "", stats?: InvoiceStats): number | und
   return undefined;
 }
 
-export function InvoicesFilters({ search, status, location, stats }: InvoicesFiltersProps) {
+export function InvoicesFilters({ search, status, location, stats, lockedLocationName }: InvoicesFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { isElevated } = useAuth();
@@ -113,9 +116,12 @@ export function InvoicesFilters({ search, status, location, stats }: InvoicesFil
           />
         </div>
 
-        {isElevated && (
-          <FilterSelect label="Locations" value={location} options={locations} onChange={(id) => updateParams({ location: id })} />
-        )}
+        {isElevated &&
+          (lockedLocationName ? (
+            <LocationLockedBadge locationName={lockedLocationName} />
+          ) : (
+            <FilterSelect label="Locations" value={location} options={locations} onChange={(id) => updateParams({ location: id })} />
+          ))}
       </div>
     </div>
   );

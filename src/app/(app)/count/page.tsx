@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocations } from "@/hooks/useLocations";
+import { useSelectedLocation } from "@/hooks/useSelectedLocation";
 import { useInventoryCount } from "@/hooks/useInventoryCount";
 import { TallyCard } from "@/components/count/TallyCard";
 import { CategoryNav } from "@/components/count/CategoryNav";
@@ -32,8 +33,9 @@ import { DetailBackButton } from "@/components/ui/detail-back-button";
  */
 export default function CountPage() {
   const { user, isLoading } = useAuth();
+  const { selectedLocationId, isReady: locationReady } = useSelectedLocation();
 
-  if (isLoading || !user) {
+  if (isLoading || !user || !locationReady) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-950">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-cyan-400" />
@@ -41,8 +43,13 @@ export default function CountPage() {
     );
   }
 
-  // ADMIN has no assigned location — must pick one before counting
   if (user.role === "ADMIN") {
+    // Sidebar has a specific location locked — count that one directly
+    // instead of asking again (still falls back to the picker for "All
+    // Locations", since counting requires picking exactly one).
+    if (selectedLocationId) {
+      return <InventoryCountContent locationId={selectedLocationId} />;
+    }
     return <AdminLocationPicker />;
   }
 

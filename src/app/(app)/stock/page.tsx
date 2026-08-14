@@ -2,6 +2,7 @@ import { Boxes, Package, CheckCircle2, AlertTriangle, XCircle } from "lucide-rea
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { StockFilters, AddStockButton } from "@/components/stock/StockFilters";
 import { StockTable, StockEmptyState } from "@/components/stock/StockTable";
@@ -30,19 +31,29 @@ export default async function StockPage({ searchParams }: StockPageProps) {
   const archived = params.archived ?? "";
   const page = Math.max(1, Number(params.page) || 1);
   const isArchived = archived === "true";
+  const lockedLocationId = await getSelectedLocationId();
+  // A sidebar lock overrides any ?location= param — the point of "locked"
+  // is that this page can't be pointed at a different location at all.
+  const effectiveLocationId = lockedLocationId ?? (location || undefined);
+
+  const trpc = createServerTrpc();
 
   let data;
+  let lockedLocationName: string | null = null;
   try {
-    data = await createServerTrpc().stock.getAll.query({
-      search: search || undefined,
-      location_id: location || undefined,
-      supplier_id: supplier || undefined,
-      status: STOCK_STATUSES.includes(status as StockStatus) ? (status as StockStatus) : undefined,
-      archived: isArchived || undefined,
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
-      mode: "list",
-    });
+    [data, lockedLocationName] = await Promise.all([
+      trpc.stock.getAll.query({
+        search: search || undefined,
+        location_id: effectiveLocationId,
+        supplier_id: supplier || undefined,
+        status: STOCK_STATUSES.includes(status as StockStatus) ? (status as StockStatus) : undefined,
+        archived: isArchived || undefined,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+        mode: "list",
+      }),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+    ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
       redirect("/login");
@@ -76,7 +87,14 @@ export default async function StockPage({ searchParams }: StockPageProps) {
         <KPICard index={3} title="Out of Stock" value={statusCounts.outOfStock.toLocaleString()} icon={XCircle} />
       </div>
 
-      <StockFilters search={search} location={location} supplier={supplier} status={status} archived={archived} />
+      <StockFilters
+        search={search}
+        location={location}
+        supplier={supplier}
+        status={status}
+        archived={archived}
+        lockedLocationName={lockedLocationName}
+      />
 
       {stocks.length === 0 ? (
         <StockEmptyState search={search || undefined} archived={isArchived} />

@@ -2,6 +2,7 @@ import { History } from "lucide-react";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { StockMovementsFilters } from "@/components/stock/StockMovementsFilters";
 import { StockMovementsTable, StockMovementsEmptyState } from "@/components/stock/StockMovementsTable";
 import { StockMovementsPagination } from "@/components/stock/StockMovementsPagination";
@@ -32,15 +33,23 @@ export default async function StockMovementsPage({ searchParams }: StockMovement
   const productName = params.product_name ?? "";
   const locationId = params.location_id ?? "";
   const page = Math.max(1, Number(params.page) || 1);
+  const lockedLocationId = await getSelectedLocationId();
+  const effectiveLocationId = lockedLocationId ?? (locationId || undefined);
+
+  const trpc = createServerTrpc();
 
   let data;
+  let lockedLocationName: string | null = null;
   try {
-    data = await createServerTrpc().stockMovement.getAll.query({
-      product_id: productId || undefined,
-      location_id: locationId || undefined,
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
-    });
+    [data, lockedLocationName] = await Promise.all([
+      trpc.stockMovement.getAll.query({
+        product_id: productId || undefined,
+        location_id: effectiveLocationId,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      }),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+    ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
       redirect("/login");
@@ -72,7 +81,12 @@ export default async function StockMovementsPage({ searchParams }: StockMovement
         </div>
       </div>
 
-      <StockMovementsFilters productId={productId} productName={productName} locationId={locationId} />
+      <StockMovementsFilters
+        productId={productId}
+        productName={productName}
+        locationId={locationId}
+        lockedLocationName={lockedLocationName}
+      />
 
       {movements.length === 0 ? (
         <StockMovementsEmptyState isFiltered={isFiltered} />

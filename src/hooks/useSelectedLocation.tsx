@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "./useAuth";
 import { useLocations, type Location } from "./useLocations";
 import { getCookie, setCookie } from "@/lib/utils";
@@ -21,6 +22,7 @@ interface SelectedLocationContextValue {
 const SelectedLocationContext = createContext<SelectedLocationContextValue | null>(null);
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const { locations, isLoading: locationsLoading } = useLocations();
 
@@ -48,6 +50,10 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     if (isLocked) return;
     setAdminSelection(id);
     setCookie(LOCATION_COOKIE, id ?? "all");
+    // Every list page reads this cookie server-side (getSelectedLocationId) —
+    // without a refresh, an already-rendered Server Component has no way to
+    // know the cookie changed until the next real navigation.
+    router.refresh();
   }
 
   const currentLocationName = selectedLocationId

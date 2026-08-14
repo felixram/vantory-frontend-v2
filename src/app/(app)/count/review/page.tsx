@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { ClipboardCheck, ChevronRight, MapPin, Calendar, User, Package, Info } from "lucide-react";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
+import { LocationLockedBadge } from "@/components/shared/LocationLockedBadge";
 
 interface CountReviewListPageProps {
   searchParams: Promise<{ notice?: string }>;
@@ -19,10 +21,16 @@ interface CountReviewListPageProps {
  */
 export default async function CountReviewListPage({ searchParams }: CountReviewListPageProps) {
   const { notice } = await searchParams;
+  const lockedLocationId = await getSelectedLocationId();
+  const trpc = createServerTrpc();
 
   let sessions;
+  let lockedLocationName: string | null = null;
   try {
-    sessions = await createServerTrpc().inventoryCount.getCountsForReview.query({});
+    [sessions, lockedLocationName] = await Promise.all([
+      trpc.inventoryCount.getCountsForReview.query({ location_id: lockedLocationId ?? undefined }),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+    ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
       redirect("/login");
@@ -32,14 +40,17 @@ export default async function CountReviewListPage({ searchParams }: CountReviewL
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/10">
-          <ClipboardCheck className="h-5 w-5 text-amber-400" />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/10">
+            <ClipboardCheck className="h-5 w-5 text-amber-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Counts Pending Review</h1>
+            <p className="text-sm text-zinc-500">Review and approve inventory counts submitted by counters</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Counts Pending Review</h1>
-          <p className="text-sm text-zinc-500">Review and approve inventory counts submitted by counters</p>
-        </div>
+        {lockedLocationName && <LocationLockedBadge locationName={lockedLocationName} />}
       </div>
 
       {notice === "unavailable" && (

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { ClipboardCheck, ShieldAlert } from "lucide-react";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 // No searchParams/dynamic route segment on this page to implicitly signal
@@ -51,10 +52,23 @@ export default async function CountAdminPage() {
   }
 
   const isAdmin = currentUser.role === "ADMIN";
+  const lockedLocationId = await getSelectedLocationId();
 
   const { results } = await trpc.location.getAll.query({ limit: 1000, columns: ["id", "name"] });
   const allLocations = results as { id: string; name: string }[];
-  const locations = isAdmin ? allLocations : allLocations.filter((l) => l.id === currentUser.location_id);
+  const locations = isAdmin
+    ? lockedLocationId
+      ? allLocations.filter((l) => l.id === lockedLocationId)
+      : allLocations
+    : allLocations.filter((l) => l.id === currentUser.location_id);
+
+  // An ADMIN with a sidebar lock gets treated exactly like a MANAGER here —
+  // `locations` above already narrows to the one locked option, so reusing
+  // the existing MANAGER-locked code path (isAdmin: false + defaultLocationId)
+  // in both child components gives the same locked-badge UI for free.
+  const treatAsLocked = isAdmin && !!lockedLocationId;
+  const effectiveIsAdmin = isAdmin && !treatAsLocked;
+  const effectiveDefaultLocationId = treatAsLocked ? lockedLocationId : currentUser.location_id;
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
@@ -77,13 +91,17 @@ export default async function CountAdminPage() {
         <TabsContent value="sort-order" className="pt-6">
           <CountSortOrderBuilder
             locations={locations}
-            isAdmin={isAdmin}
-            defaultLocationId={currentUser.location_id}
+            isAdmin={effectiveIsAdmin}
+            defaultLocationId={effectiveDefaultLocationId}
           />
         </TabsContent>
 
         <TabsContent value="reminders" className="pt-6">
-          <CountReminderSettings locations={locations} isAdmin={isAdmin} defaultLocationId={currentUser.location_id} />
+          <CountReminderSettings
+            locations={locations}
+            isAdmin={effectiveIsAdmin}
+            defaultLocationId={effectiveDefaultLocationId}
+          />
         </TabsContent>
       </Tabs>
     </div>

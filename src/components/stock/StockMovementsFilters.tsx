@@ -6,11 +6,14 @@ import { Search, X } from "lucide-react";
 import { Combobox } from "@/components/products/Combobox";
 import { useProductSearch } from "@/hooks/useProductSearch";
 import { useLocations } from "@/hooks/useLocations";
+import { LocationLockedBadge } from "@/components/shared/LocationLockedBadge";
 
 interface StockMovementsFiltersProps {
   productId: string;
   productName: string;
   locationId: string;
+  /** When set, the sidebar has a location locked — show that instead of the location picker. */
+  lockedLocationName?: string | null;
 }
 
 /**
@@ -23,7 +26,7 @@ interface StockMovementsFiltersProps {
  * can render the current selection without re-fetching or holding
  * client-only state that a page refresh would lose.
  */
-export function StockMovementsFilters({ productId, productName, locationId }: StockMovementsFiltersProps) {
+export function StockMovementsFilters({ productId, productName, locationId, lockedLocationName }: StockMovementsFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [productOpen, setProductOpen] = useState(false);
@@ -114,15 +117,19 @@ export function StockMovementsFilters({ productId, productName, locationId }: St
         )}
       </div>
 
-      <Combobox
-        value={locationId}
-        options={locations}
-        onChange={(id) => updateParams({ location_id: id })}
-        placeholder="All Locations"
-        clearLabel="All Locations"
-        isLoading={isLoadingLocations}
-        className="sm:w-56"
-      />
+      {lockedLocationName ? (
+        <LocationLockedBadge locationName={lockedLocationName} />
+      ) : (
+        <Combobox
+          value={locationId}
+          options={locations}
+          onChange={(id) => updateParams({ location_id: id })}
+          placeholder="All Locations"
+          clearLabel="All Locations"
+          isLoading={isLoadingLocations}
+          className="sm:w-56"
+        />
+      )}
     </div>
   );
 }

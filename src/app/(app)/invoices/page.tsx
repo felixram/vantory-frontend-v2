@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { InvoicesFilters } from "@/components/invoices/InvoicesFilters";
 import { InvoicesTable, InvoicesEmptyState, type InvoiceListItem } from "@/components/invoices/InvoicesTable";
 import { InvoicesPagination } from "@/components/invoices/InvoicesPagination";
@@ -21,22 +22,27 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
   const location = params.location ?? "";
   const page = Math.max(1, Number(params.page) || 1);
 
+  const lockedLocationId = await getSelectedLocationId();
+  const effectiveLocationId = lockedLocationId ?? (location || undefined);
+
   const trpc = createServerTrpc();
 
   let data;
   let stats;
   let currentUser;
+  let lockedLocationName: string | null = null;
   try {
-    [data, stats, currentUser] = await Promise.all([
+    [data, stats, currentUser, lockedLocationName] = await Promise.all([
       trpc.invoice.getAll.query({
         search: search || undefined,
         status: status || undefined,
-        locationId: location || undefined,
+        locationId: effectiveLocationId,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       }),
       trpc.invoice.getStats.query(),
       trpc.auth.current.query(),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -76,7 +82,7 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
         )}
       </div>
 
-      <InvoicesFilters search={search} status={status} location={location} stats={stats} />
+      <InvoicesFilters search={search} status={status} location={location} stats={stats} lockedLocationName={lockedLocationName} />
 
       {invoices.length === 0 ? (
         <InvoicesEmptyState hasLocationFilter={!!location} />

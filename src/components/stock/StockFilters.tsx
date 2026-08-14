@@ -9,6 +9,7 @@ import { useLocations } from "@/hooks/useLocations";
 import { useSuppliers } from "@/hooks/useSuppliers";
 import { FilterSelect } from "@/components/products/FilterSelect";
 import { AddStockDialog } from "@/components/stock/AddStockDialog";
+import { LocationLockedBadge } from "@/components/shared/LocationLockedBadge";
 import { STOCK_STATUSES } from "@/types/stock";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,8 @@ interface StockFiltersProps {
   supplier: string;
   status: string;
   archived: string;
+  /** When set, the sidebar has a location locked — show that instead of the Locations picker. */
+  lockedLocationName?: string | null;
 }
 
 /**
@@ -35,7 +38,7 @@ interface StockFiltersProps {
  * picker adds nothing for them). Also owns the "Archived" toggle, which
  * flips the row-actions menu (see StockRowActions) between Archive/Restore.
  */
-export function StockFilters({ search, location, supplier, status, archived }: StockFiltersProps) {
+export function StockFilters({ search, location, supplier, status, archived, lockedLocationName }: StockFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { isElevated } = useAuth();
@@ -85,13 +88,17 @@ export function StockFilters({ search, location, supplier, status, archived }: S
         />
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <FilterSelect
-          label="Locations"
-          value={location}
-          options={locations}
-          onChange={(id) => updateParams({ location: id })}
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        {lockedLocationName ? (
+          <LocationLockedBadge locationName={lockedLocationName} />
+        ) : (
+          <FilterSelect
+            label="Locations"
+            value={location}
+            options={locations}
+            onChange={(id) => updateParams({ location: id })}
+          />
+        )}
 
         {isElevated && (
           <FilterSelect
