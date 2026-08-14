@@ -92,13 +92,19 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
   const handleQtyBlur = useCallback(() => {
     const numQty = Number(editQty);
     if (!resolvedProductId || isNaN(numQty) || numQty === qty) return;
-    updateMatchMutation.mutate({ invoiceItemId: item.id, productId: resolvedProductId, qty: numQty });
+    updateMatchMutation.mutate(
+      { invoiceItemId: item.id, productId: resolvedProductId, qty: numQty },
+      { onError: () => setEditQty(String(qty)) } // revert so the input doesn't keep showing an unsaved value the Total/Subtotal below never reflected
+    );
   }, [item.id, resolvedProductId, editQty, qty, updateMatchMutation]);
 
   const handlePriceBlur = useCallback(() => {
     const numPrice = Number(editPrice);
     if (!resolvedProductId || isNaN(numPrice) || numPrice === unitPrice) return;
-    updateMatchMutation.mutate({ invoiceItemId: item.id, productId: resolvedProductId, unitPrice: numPrice });
+    updateMatchMutation.mutate(
+      { invoiceItemId: item.id, productId: resolvedProductId, unitPrice: numPrice },
+      { onError: () => setEditPrice(String(unitPrice)) }
+    );
   }, [item.id, resolvedProductId, editPrice, unitPrice, updateMatchMutation]);
 
   return (
@@ -237,6 +243,7 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
           {isEditable ? (
             <input
               type="number"
+              min="0"
               value={editQty}
               onChange={(e) => setEditQty(e.target.value)}
               onBlur={handleQtyBlur}
@@ -254,6 +261,7 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
             <input
               type="number"
               step="0.01"
+              min="0"
               value={editPrice}
               onChange={(e) => setEditPrice(e.target.value)}
               onBlur={handlePriceBlur}

@@ -41,12 +41,14 @@ export function InvoiceMatchEditor({
   });
 
   function handleSupplierChange(id: string) {
+    if (id === supplierId) return; // reselecting the same supplier is a no-op — must not clear an already-correct PO match
     setSupplierId(id);
     setPoId(""); // a PO belongs to one supplier — clear it locally until the refreshed data confirms the new pairing
     updateMutation.mutate({ invoiceId, supplierId: id || null, purchaseOrderId: null });
   }
 
   function handlePoChange(id: string) {
+    if (id === poId) return; // reselecting the same PO is a no-op — avoid an unnecessary rematch/discrepancy recompute
     setPoId(id);
     updateMutation.mutate({ invoiceId, purchaseOrderId: id || null });
   }
