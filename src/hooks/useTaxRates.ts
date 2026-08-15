@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 
 export interface TaxRate {
   id: string;
+  /** Formatted as "Name (rate%)" for picker display — see below. */
   name: string;
 }
 
@@ -14,8 +15,13 @@ export function useTaxRates() {
     }
   );
 
+  const taxRates: TaxRate[] = (data?.results ?? []).map((rate) => ({
+    id: rate.id,
+    name: `${rate.name} (${rate.rate}%)`,
+  }));
+
   return {
-    taxRates: (data?.results ?? []) as TaxRate[],
+    taxRates,
     isLoading,
   };
 }

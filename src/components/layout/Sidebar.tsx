@@ -18,6 +18,7 @@ import {
   History,
   Receipt,
   BarChart3,
+  Percent,
   LogOut,
   ChevronRight,
   ChevronDown,
@@ -67,6 +68,13 @@ const stockMovementsLink: NavLink = { href: "/stock-movements", label: "Stock Mo
 // UX choice — front-line staff don't need to browse invoice matching/review.
 // Direct navigation still works for everyone; only nav visibility differs.
 const invoicesLink: NavLink = { href: "/invoices", label: "Invoices", icon: Receipt };
+
+// taxRate.getAll/getById aren't hard-gated server-side either, but the page
+// itself blocks non-elevated users outright (see tax-rates/page.tsx) — same
+// pattern as Invoices above, just enforced with a 403 block instead of a
+// read-only view since there's no "browse but can't edit" audience for
+// finance config the way there is for invoice review.
+const taxRatesLink: NavLink = { href: "/tax-rates", label: "Tax Rates", icon: Percent };
 
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
 // all adminProcedure. Non-elevated users only ever see "Count" (the tally
@@ -194,6 +202,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
+        if (link.href === "/reports") return [link, taxRatesLink];
         return [link];
       })
     : baseNavLinks;
