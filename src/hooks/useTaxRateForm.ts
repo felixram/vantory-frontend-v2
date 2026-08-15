@@ -17,11 +17,9 @@ const taxRateSchema = z.object({
 
 export type TaxRateFormData = z.infer<typeof taxRateSchema>;
 
-const emptyValues: TaxRateFormData = {
-  name: "",
-  rate: 0,
-  type: "both",
-};
+function emptyValuesWithRate(defaultRate: number): TaxRateFormData {
+  return { name: "", rate: defaultRate, type: "both" };
+}
 
 function valuesFromTaxRate(taxRate: TaxRate): TaxRateFormData {
   return {
@@ -31,8 +29,17 @@ function valuesFromTaxRate(taxRate: TaxRate): TaxRateFormData {
   };
 }
 
+interface UseTaxRateFormOptions {
+  /** Prefills the rate field for a fresh create — e.g. the effective rate computed from an invoice line's tax_amount, so the reviewer doesn't have to re-type it. Ignored when editing. */
+  defaultRate?: number;
+  onSaved?: () => void;
+  /** Fired with the newly created row on a successful create (not update) — lets a caller like InvoiceTaxRatePicker auto-select it. */
+  onCreated?: (taxRate: { id: string; name: string; rate: number; type: string }) => void;
+}
+
 /** Backs TaxRateFormDialog for both Create and Edit — same reasoning as useCategoryForm.ts. */
-export function useTaxRateForm(taxRate: TaxRate | undefined, onSaved?: () => void) {
+export function useTaxRateForm(taxRate: TaxRate | undefined, options: UseTaxRateFormOptions = {}) {
+  const { defaultRate = 0, onSaved, onCreated } = options;
   const router = useRouter();
   // Synchronous double-submit guard — see useSupplierForm.ts for why this
   // can't just be mutation.isPending (a rapid double-click can fire twice
@@ -46,19 +53,20 @@ export function useTaxRateForm(taxRate: TaxRate | undefined, onSaved?: () => voi
     // `values` (not `defaultValues`) so reopening Edit after a save reflects
     // the fresh taxRate prop rather than whatever was in the form at first
     // mount — TaxRateRowActions doesn't remount across router.refresh().
-    values: taxRate ? valuesFromTaxRate(taxRate) : emptyValues,
+    values: taxRate ? valuesFromTaxRate(taxRate) : emptyValuesWithRate(defaultRate),
   });
 
   const createMutation = trpc.taxRate.create.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success("Tax rate created!");
-      form.reset(emptyValues);
+      form.reset(emptyValuesWithRate(defaultRate));
       // router.refresh() doesn't invalidate the client-side query cache
       // useTaxRates() reads from (a plain useQuery with a 10-minute
       // staleTime) — without this, a newly created rate wouldn't show up
       // in any tax-rate picker until that cache naturally expired.
       utils.taxRate.getAll.invalidate();
       router.refresh();
+      if (data.taxRate) onCreated?.(data.taxRate);
       onSaved?.();
     },
     onError: (error) => toast.error(error.message || "Failed to create tax rate"),

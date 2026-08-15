@@ -18,6 +18,10 @@ interface TaxRateFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   taxRate?: TaxRate;
+  /** Prefills the rate field on create — e.g. an effective rate computed from an invoice line. */
+  defaultRate?: number;
+  /** Fired with the newly created row on create (not edit) — lets a caller auto-select it. */
+  onCreated?: (taxRate: { id: string; name: string; rate: number; type: string }) => void;
 }
 
 const TYPE_OPTIONS: { value: TaxRateFormData["type"]; label: string }[] = [
@@ -26,8 +30,12 @@ const TYPE_OPTIONS: { value: TaxRateFormData["type"]; label: string }[] = [
   { value: "sales", label: "Sales" },
 ];
 
-export function TaxRateFormDialog({ open, onOpenChange, taxRate }: TaxRateFormDialogProps) {
-  const { form, handleSave, isSaving, isEditing } = useTaxRateForm(taxRate, () => onOpenChange(false));
+export function TaxRateFormDialog({ open, onOpenChange, taxRate, defaultRate, onCreated }: TaxRateFormDialogProps) {
+  const { form, handleSave, isSaving, isEditing } = useTaxRateForm(taxRate, {
+    defaultRate,
+    onSaved: () => onOpenChange(false),
+    onCreated,
+  });
 
   function handleOpenChange(next: boolean) {
     if (!next) form.reset();

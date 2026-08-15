@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { lineTotalWithDiscount } from "@/lib/discountMath";
 import { DiscrepancyBadge } from "./DiscrepancyBadge";
 import { InvoiceProductPicker } from "./InvoiceProductPicker";
+import { InvoiceTaxRatePicker } from "./InvoiceTaxRatePicker";
 
 interface InvoiceItem {
   id: string;
@@ -29,8 +30,12 @@ interface InvoiceItem {
   is_taxable: boolean;
   extracted_tax_amount: number | null;
   confirmed_tax_amount: number | null;
+  matched_tax_rate_id: string | null;
+  confirmed_tax_rate_id: string | null;
   matchedProduct: { id: string; name: string; sku?: string | null } | null;
   confirmedProduct: { id: string; name: string; sku?: string | null } | null;
+  matchedTaxRate: { id: string; name: string; rate: number } | null;
+  confirmedTaxRate: { id: string; name: string; rate: number } | null;
 }
 
 interface InvoiceItemsTableProps {
@@ -67,6 +72,16 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
   const hasQtyDiscrepancy = item.has_qty_discrepancy;
   const hasPriceDiscrepancy = item.has_price_discrepancy;
 
+  // The rate implied by this line's tax amount — Gemini only ever extracts a
+  // dollar amount, never a percentage, so this is recomputed client-side the
+  // same way taxRateMatcher.ts does it server-side, purely for display when
+  // there's no matched/confirmed rate to show instead.
+  const taxAmount = item.confirmed_tax_amount ?? item.extracted_tax_amount ?? null;
+  const computedRate = item.is_taxable && taxAmount != null && lineTotal > 0 ? (taxAmount / lineTotal) * 100 : null;
+  const resolvedTaxRate = item.confirmedTaxRate ?? item.matchedTaxRate;
+  const resolvedTaxRateId = item.confirmed_tax_rate_id ?? item.matched_tax_rate_id;
+  const resolvedTaxRateLabel = resolvedTaxRate ? `${resolvedTaxRate.name} (${resolvedTaxRate.rate}%)` : null;
+
   const updateMatchMutation = trpc.invoice.updateItemMatch.useMutation({
     onSuccess: () => router.refresh(),
     onError: (err) => toast.error(err.message || "Failed to update item"),
@@ -79,8 +94,23 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
     onSuccess: () => router.refresh(),
     onError: (err) => toast.error(err.message || "Failed to update item"),
   });
+  const matchTaxRateMutation = trpc.invoice.matchItemTaxRate.useMutation({
+    onSuccess: () => router.refresh(),
+    onError: (err) => toast.error(err.message || "Failed to update tax rate"),
+  });
 
-  const isUpdating = updateMatchMutation.isPending || toggleOOSMutation.isPending || toggleTaxableMutation.isPending;
+  const isUpdating =
+    updateMatchMutation.isPending ||
+    toggleOOSMutation.isPending ||
+    toggleTaxableMutation.isPending ||
+    matchTaxRateMutation.isPending;
+
+  const handleTaxRateChange = useCallback(
+    (taxRateId: string | null) => {
+      matchTaxRateMutation.mutate({ invoiceItemId: item.id, taxRateId });
+    },
+    [item.id, matchTaxRateMutation]
+  );
 
   const handleProductChange = useCallback(
     (productId: string) => {
@@ -163,18 +193,20 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
               {/* Tax badge */}
               {item.is_taxable ? (
                 isEditable ? (
-                  <button
-                    type="button"
-                    onClick={() => toggleTaxableMutation.mutate({ invoiceItemId: item.id })}
+                  <InvoiceTaxRatePicker
+                    value={resolvedTaxRateId}
+                    selectedLabel={resolvedTaxRateLabel}
+                    computedRate={computedRate}
+                    onChange={handleTaxRateChange}
+                    onMarkNonTaxable={() => toggleTaxableMutation.mutate({ invoiceItemId: item.id })}
                     disabled={isUpdating}
-                    className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400 transition-colors hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Mark as non-taxable"
-                  >
-                    T
-                  </button>
+                  />
                 ) : (
-                  <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400">
-                    T
+                  <span
+                    className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-medium text-indigo-400"
+                    title={resolvedTaxRateLabel ?? undefined}
+                  >
+                    {resolvedTaxRateLabel ?? "T"}
                   </span>
                 )
               ) : isEditable ? (
