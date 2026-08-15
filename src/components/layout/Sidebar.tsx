@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
+import { useSelectedLocation } from "@/hooks/useSelectedLocation";
 import { trpc } from "@/lib/trpc";
 import { LocationSwitcher } from "./LocationSwitcher";
 
@@ -190,12 +191,20 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const router = useRouter();
   const { user, logout, isElevated } = useAuth();
   const allowNavigation = useNavigationGuard();
+  const { selectedLocationId } = useSelectedLocation();
 
-  const { data: invoiceStats } = trpc.invoice.getStats.useQuery(undefined, {
-    enabled: isElevated,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  });
+  // Was fetched with no location filter at all — the badge showed the
+  // tenant-wide pending count even while locked to a location with none
+  // pending, out of sync with the Invoices page's own list/tab counts once
+  // those were scoped to the lock.
+  const { data: invoiceStats } = trpc.invoice.getStats.useQuery(
+    { locationId: selectedLocationId ?? undefined },
+    {
+      enabled: isElevated,
+      staleTime: 60_000,
+      refetchInterval: 60_000,
+    }
+  );
 
   const navLinks: NavLink[] = isElevated
     ? baseNavLinks.flatMap((link) => {

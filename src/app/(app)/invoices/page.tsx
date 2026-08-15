@@ -40,7 +40,7 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       }),
-      trpc.invoice.getStats.query(),
+      trpc.invoice.getStats.query({ locationId: effectiveLocationId }),
       trpc.auth.current.query(),
       lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
     ]);
