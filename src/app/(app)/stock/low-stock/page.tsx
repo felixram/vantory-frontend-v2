@@ -2,6 +2,7 @@ import { AlertTriangle, TriangleAlert, PackageMinus } from "lucide-react";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
+import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { LowStockReportFilters } from "@/components/stock/LowStockReportFilters";
 import { LowStockReportTable, LowStockReportEmptyState, type LowStockReportItem } from "@/components/stock/LowStockReportTable";
 import { LowStockReportPagination } from "@/components/stock/LowStockReportPagination";
@@ -54,7 +55,8 @@ export default async function LowStockPage({ searchParams }: LowStockPageProps) 
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <DetailBackButton fallbackHref="/stock" />
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/20 to-rose-600/10">
           <AlertTriangle className="h-5 w-5 text-rose-400" />
         </div>

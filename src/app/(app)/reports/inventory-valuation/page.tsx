@@ -3,6 +3,7 @@ import { TRPCClientError } from "@trpc/client";
 import { Gem, ShieldAlert, Wallet, Layers, PieChart } from "lucide-react";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { getSelectedLocationId } from "@/lib/selectedLocation";
+import { DetailBackButton } from "@/components/ui/detail-back-button";
 import { InventoryValuationFilters } from "@/components/reports/InventoryValuationFilters";
 import { ValuationBreakdownTable, type ValuationBreakdownRow } from "@/components/reports/ValuationBreakdownTable";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -96,7 +97,8 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <DetailBackButton fallbackHref="/reports" />
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/10">
           <Gem className="h-5 w-5 text-emerald-400" />
         </div>
