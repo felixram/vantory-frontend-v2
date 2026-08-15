@@ -6,12 +6,15 @@ import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { formatCurrency } from "@/lib/dashboardHelpers";
 
+const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
+
 /**
  * Slim index of the reports actually worth a dedicated page. Low Stock
  * already lives under Stock (/stock/low-stock) — linked here rather than
- * duplicated. Inventory Valuation is adminProcedure server-side, so it's
- * gated on isAdmin specifically, not the looser isElevated (ADMIN+MANAGER)
- * v1 used, which let a MANAGER see the card and then get a FORBIDDEN.
+ * duplicated. Inventory Valuation is adminProcedure server-side — but that
+ * middleware actually checks hasElevatedRole (ADMIN or MANAGER), not
+ * strictly ADMIN despite the name — so this gates on the same elevated set,
+ * not a literal role === "ADMIN" check.
  */
 // No searchParams/dynamic route segment on this page to implicitly signal
 // per-request rendering, so Next tries to statically prerender it and fails
@@ -28,12 +31,12 @@ export default async function ReportsPage() {
   let valuation: { total_value: number } | null = null;
   try {
     currentUser = await trpc.auth.current.query();
-    const isAdmin = currentUser.role === "ADMIN";
+    const isElevated = ELEVATED_ROLES.has(currentUser.role);
 
     [lowStock, supplierPerf, valuation] = await Promise.all([
       trpc.report.lowStockReport.query({ location_id: lockedLocationId ?? undefined, limit: 1 }),
       trpc.report.supplierPerformance.query({ location_id: lockedLocationId ?? undefined, period: "month", limit: 500 }),
-      isAdmin
+      isElevated
         ? trpc.report.inventoryValuation.query({ location_id: lockedLocationId ?? undefined })
         : Promise.resolve(null),
     ]);
@@ -44,7 +47,7 @@ export default async function ReportsPage() {
     throw error;
   }
 
-  const isAdmin = currentUser.role === "ADMIN";
+  const isElevated = ELEVATED_ROLES.has(currentUser.role);
   const supplierCount = supplierPerf.suppliers.length;
   const avgCompletionRate =
     supplierCount > 0
@@ -63,7 +66,7 @@ export default async function ReportsPage() {
         </div>
       </div>
 
-      <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-3" : ""}`}>
+      <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${isElevated ? "lg:grid-cols-3" : ""}`}>
         <ReportCard
           href="/stock/low-stock"
           title="Low Stock Alert"
@@ -84,7 +87,7 @@ export default async function ReportsPage() {
           valueClassName={avgCompletionRate >= 90 ? "text-emerald-400" : avgCompletionRate >= 70 ? "text-amber-400" : "text-rose-400"}
         />
 
-        {isAdmin && valuation && (
+        {isElevated && valuation && (
           <ReportCard
             href="/reports/inventory-valuation"
             title="Inventory Valuation"
