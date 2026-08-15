@@ -8,6 +8,12 @@ import { InvoiceConfigForm } from "@/components/invoices/InvoiceConfigForm";
 
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
 
+// No searchParams/dynamic route segment on this page to implicitly signal
+// per-request rendering (unlike every sibling page in this feature), so
+// Next tries to statically prerender it and fails on cookies() access
+// inside createServerTrpc() — force dynamic explicitly instead.
+export const dynamic = "force-dynamic";
+
 export default async function InvoiceSettingsPage() {
   const trpc = createServerTrpc();
 
