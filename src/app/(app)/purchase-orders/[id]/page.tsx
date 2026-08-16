@@ -9,6 +9,8 @@ import { SupplierOrderThresholds } from "@/components/purchase-orders/SupplierOr
 import { PurchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActions";
 import { PurchaseOrderItemsTable } from "@/components/purchase-orders/PurchaseOrderItemsTable";
 import { PurchaseOrderAuditLog } from "@/components/purchase-orders/PurchaseOrderAuditLog";
+import { PurchaseOrderSupplierCard } from "@/components/purchase-orders/PurchaseOrderSupplierCard";
+import { PurchaseOrderDestinationCard } from "@/components/purchase-orders/PurchaseOrderDestinationCard";
 
 interface PurchaseOrderDetailPageProps {
   params: Promise<{ id: string }>;
@@ -53,59 +55,8 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
       <PurchaseOrderActions purchaseOrder={po} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
-          <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">Supplier</h2>
-          {po.supplier ? (
-            <dl className="space-y-3 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Name</dt>
-                <dd className="text-right text-zinc-300">{po.supplier.name}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Contact</dt>
-                <dd className="text-right text-zinc-300">{po.supplier.contact_name || "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Phone</dt>
-                <dd className="text-zinc-300">{po.supplier.phone || "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Email</dt>
-                <dd className="truncate text-zinc-300">{po.supplier.email || "—"}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="text-sm text-zinc-500">No supplier assigned</p>
-          )}
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
-          <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">Destination</h2>
-          {po.destinationLocation ? (
-            <dl className="space-y-3 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Location</dt>
-                <dd className="text-right text-zinc-300">{po.destinationLocation.name}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Address</dt>
-                <dd className="text-right text-zinc-300">{po.destinationLocation.address}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">City</dt>
-                <dd className="text-zinc-300">{po.destinationLocation.city || "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-zinc-500">Postal Code</dt>
-                <dd className="text-zinc-300">{po.destinationLocation.postalCode || "—"}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="text-sm text-zinc-500">No destination location set</p>
-          )}
-        </div>
+        <PurchaseOrderSupplierCard purchaseOrder={po} />
+        <PurchaseOrderDestinationCard purchaseOrder={po} />
 
         <div className="space-y-3">
           <PurchaseOrderTotalsSummary subtotal={po.subtotal} tax={po.totalTax} total={po.total} />

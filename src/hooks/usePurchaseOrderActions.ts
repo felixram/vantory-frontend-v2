@@ -70,6 +70,16 @@ export function usePurchaseOrderActions() {
     cancel: (id: string, reason: string) => updateStatus(id, "CANCELLED", reason, "Purchase order cancelled"),
     moveToDraft: (id: string, reason: string) => updateStatus(id, "DRAFT", reason, "Moved back to draft"),
     resubmit: (id: string, reason: string) => updateStatus(id, "PENDING_APPROVAL", reason, "Resubmitted for approval"),
+    changeSupplier: (id: string, supplierId: string, reason: string) =>
+      updateMutation.mutateAsync({ purchaseOrderId: id, supplier_id: supplierId, reason }).then((result) => {
+        toast.success("Supplier updated");
+        return result;
+      }),
+    changeDestination: (id: string, locationId: string, reason: string) =>
+      updateMutation.mutateAsync({ purchaseOrderId: id, destination_location_id: locationId, reason }).then((result) => {
+        toast.success("Destination updated");
+        return result;
+      }),
     unlock: (id: string, reason: string) => unlockMutation.mutateAsync({ id, reason }),
     lock: (id: string, reason?: string) => lockMutation.mutateAsync({ id, reason }),
     deletePurchaseOrder: (purchaseOrderId: string) =>
