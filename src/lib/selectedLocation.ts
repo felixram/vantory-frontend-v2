@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
 
 // Must match LOCATION_COOKIE in src/hooks/useSelectedLocation.tsx.
@@ -38,5 +39,22 @@ export async function getSelectedLocationId(): Promise<string | null> {
   }
 
   const value = (await cookies()).get(LOCATION_COOKIE)?.value;
-  return value && value !== "all" ? value : null;
+  if (!value || value === "all") return null;
+
+  // The cookie isn't tenant-scoped — a browser that previously had a
+  // location selected in a different tenant (switching Clerk orgs, or a
+  // stale cookie from before this tenant existed) would otherwise carry
+  // that id straight through to every page's location.getById call, which
+  // 404s there uncaught and crashes the page. Validate it belongs to the
+  // current tenant here once, instead of every one of the ~10 call sites
+  // needing to defend against it themselves.
+  try {
+    await createServerTrpc().location.getById.query({ id: value });
+    return value;
+  } catch (error) {
+    if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
+      return null;
+    }
+    throw error;
+  }
 }
