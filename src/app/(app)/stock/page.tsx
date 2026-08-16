@@ -56,7 +56,7 @@ export default async function StockPage({ searchParams }: StockPageProps) {
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

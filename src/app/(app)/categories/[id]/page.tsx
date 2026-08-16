@@ -18,7 +18,7 @@ export default async function CategoryDetailPage({ params }: CategoryDetailPageP
     category = await trpc.category.getById.query({ id });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

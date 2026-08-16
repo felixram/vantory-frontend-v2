@@ -357,7 +357,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         <button
           onClick={async () => {
             await logout();
-            router.push("/login");
+            router.push("/sign-in");
           }}
           className="group flex w-full items-center gap-3 rounded-lg border border-zinc-800/80 bg-zinc-900/50 px-3 py-2.5 text-sm font-medium text-zinc-500 transition-all duration-200 hover:border-rose-500/20 hover:bg-rose-500/[0.05] hover:text-rose-400"
         >

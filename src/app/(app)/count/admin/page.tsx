@@ -23,9 +23,9 @@ const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
  * (ADMIN picks any location, MANAGER is locked to their own) and there's
  * no other nav entry point being built for this in this task.
  *
- * Auth redirect to /login is handled by the (app) layout already; this
- * page only needs to gate the ADMIN/MANAGER-only feature itself, same
- * shape as ProductDetailPage's isElevated check.
+ * Auth redirect to /sign-in is handled by proxy.ts already; this page only
+ * needs to gate the ADMIN/MANAGER-only feature itself, same shape as
+ * ProductDetailPage's isElevated check.
  */
 export default async function CountAdminPage() {
   const trpc = createServerTrpc();
@@ -35,7 +35,7 @@ export default async function CountAdminPage() {
     currentUser = await trpc.auth.current.query();
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

@@ -18,7 +18,7 @@ export default async function LocationDetailPage({ params }: LocationDetailPageP
     location = await trpc.location.getById.query({ id });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

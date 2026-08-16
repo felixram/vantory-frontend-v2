@@ -35,7 +35,7 @@ export default async function TaxRatesPage({ searchParams }: TaxRatesPageProps) 
     currentUser = await trpc.auth.current.query();
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }
@@ -59,7 +59,7 @@ export default async function TaxRatesPage({ searchParams }: TaxRatesPageProps) 
     });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

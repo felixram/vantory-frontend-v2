@@ -28,7 +28,7 @@ export default async function CategoriesPage({ searchParams }: CategoriesPagePro
     });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

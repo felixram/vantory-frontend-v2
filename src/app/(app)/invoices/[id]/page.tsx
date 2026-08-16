@@ -32,7 +32,7 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

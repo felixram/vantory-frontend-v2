@@ -1,12 +1,13 @@
 import "server-only";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { cookies } from "next/headers";
+import { auth } from "@clerk/nextjs/server";
 import type { AppRouter } from "../../../server-v2/src";
 
 /**
- * Vanilla (non-React) tRPC client for Server Components — forwards the
- * incoming request's cookies so the backend sees the same auth session
- * the browser has. Never import this from a "use client" file.
+ * Vanilla (non-React) tRPC client for Server Components — attaches the
+ * current Clerk session as a Bearer token so server-v2 (a separate origin)
+ * sees the same auth session this app has. Never import this from a
+ * "use client" file.
  */
 export function createServerTrpc() {
   return createTRPCClient<AppRouter>({
@@ -14,7 +15,9 @@ export function createServerTrpc() {
       httpBatchLink({
         url: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002/trpc",
         async headers() {
-          return { cookie: (await cookies()).toString() };
+          const { getToken } = await auth();
+          const token = await getToken();
+          return token ? { Authorization: `Bearer ${token}` } : {};
         },
       }),
     ],

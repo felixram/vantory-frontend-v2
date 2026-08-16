@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 /**
  * CountEntryPage — a TOP-LEVEL route (outside the `(app)/` group, so it
  * renders without the authenticated app shell/sidebar) for magic-link
- * entry into the weekly inventory count. Mirrors the pattern of /login.
+ * entry into the weekly inventory count.
  *
  * Flow:
  * 1. `?token=xyz` present -> validate it via trpc.auth.validateMagicLink,
@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
  *    trpc.auth.current so the rest of the app picks up the new session,
  *    then land on the real tally page at /count.
  * 2. No token, already authenticated -> straight to /count.
- * 3. No token, not authenticated -> /login.
+ * 3. No token, not authenticated -> /sign-in.
  *
  * Wrapped in Suspense because useSearchParams requires a Suspense boundary
  * for this route to be eligible for static optimization at build time.
@@ -68,7 +68,7 @@ function CountEntryContent() {
   // No token: route based on whatever auth state already exists.
   useEffect(() => {
     if (!token && !authLoading) {
-      router.replace(isAuthenticated ? "/count" : "/login");
+      router.replace(isAuthenticated ? "/count" : "/sign-in");
     }
   }, [token, authLoading, isAuthenticated, router]);
 

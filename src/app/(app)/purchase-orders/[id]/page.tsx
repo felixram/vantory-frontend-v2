@@ -23,7 +23,7 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
     po = await trpc.purchaseOrder.getById.query({ id });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

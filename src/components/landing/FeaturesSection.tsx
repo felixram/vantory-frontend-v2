@@ -91,7 +91,7 @@ export function FeaturesSection() {
             Ready to streamline your inventory management?
           </p>
           <Link
-            href="/login"
+            href="/sign-in"
             className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 transition-colors hover:text-cyan-300"
           >
             Get started for free

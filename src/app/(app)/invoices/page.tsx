@@ -46,7 +46,7 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

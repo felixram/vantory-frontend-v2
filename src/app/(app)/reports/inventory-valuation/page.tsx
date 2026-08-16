@@ -40,7 +40,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
     currentUser = await trpc.auth.current.query();
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }
@@ -66,7 +66,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

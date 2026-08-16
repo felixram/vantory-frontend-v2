@@ -22,7 +22,7 @@ export default async function InvoiceSettingsPage() {
     currentUser = await trpc.auth.current.query();
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

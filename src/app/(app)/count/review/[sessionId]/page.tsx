@@ -32,7 +32,7 @@ export default async function CountReviewDetailPage({ params }: CountReviewDetai
     data = await trpc.inventoryCount.getCountReviewDetail.query({ session_id: sessionId });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

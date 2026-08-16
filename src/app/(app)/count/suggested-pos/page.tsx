@@ -63,7 +63,7 @@ export default async function SuggestedPOsPage({ searchParams }: SuggestedPOsPag
     data = await trpc.inventoryCount.getSuggestedPOs.query({ session_id: sessionId, location_id: locationId });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (
       error instanceof TRPCClientError &&

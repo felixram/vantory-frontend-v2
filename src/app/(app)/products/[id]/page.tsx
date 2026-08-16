@@ -34,7 +34,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     isElevated = !!user?.role && ELEVATED_ROLES.has(user.role);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }
@@ -44,7 +44,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     product = await trpc.product.getById.query({ id });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

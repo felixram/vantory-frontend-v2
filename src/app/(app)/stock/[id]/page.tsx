@@ -28,7 +28,7 @@ export default async function StockDetailPage({ params }: StockDetailPageProps) 
     stock = await trpc.stock.getById.query({ id });
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") {
       notFound();

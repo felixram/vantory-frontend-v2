@@ -1,3 +1,5 @@
+import { ClerkProvider } from "@clerk/nextjs";
+import { dark } from "@clerk/themes";
 import type { Metadata } from "next";
 import { Work_Sans } from "next/font/google";
 import "./globals.css";
@@ -23,7 +25,26 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${workSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-950 text-white">
-        <Providers>{children}</Providers>
+        <ClerkProvider
+          appearance={{
+            theme: dark,
+            variables: {
+              colorPrimary: "#22d3ee", // cyan-400, matches the app's accent
+              colorBackground: "#09090b", // zinc-950
+              colorInput: "#18181b", // zinc-900
+              colorInputForeground: "#ffffff",
+              colorForeground: "#ffffff",
+              colorMutedForeground: "#a1a1aa", // zinc-400
+              colorNeutral: "#ffffff",
+              borderRadius: "0.5rem",
+            },
+            elements: {
+              card: "border border-zinc-800/60",
+            },
+          }}
+        >
+          <Providers>{children}</Providers>
+        </ClerkProvider>
       </body>
     </html>
   );

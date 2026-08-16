@@ -33,7 +33,7 @@ export default async function CountReviewListPage({ searchParams }: CountReviewL
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
-      redirect("/login");
+      redirect("/sign-in");
     }
     throw error;
   }

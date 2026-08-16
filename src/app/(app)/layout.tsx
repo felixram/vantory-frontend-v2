@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Menu } from "lucide-react";
 import { Toaster } from "sonner";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -9,24 +8,12 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
 import { LocationProvider } from "@/hooks/useSelectedLocation";
 
+// Route protection (redirecting an unauthenticated visitor) happens
+// server-side in proxy.ts before this ever renders — no client-side
+// loading/redirect gate needed here anymore.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [isLoading, isAuthenticated, router]);
-
-  if (isLoading || !isAuthenticated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-cyan-400" />
-      </div>
-    );
-  }
 
   return (
     <LocationProvider>
