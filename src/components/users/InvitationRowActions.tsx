@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RefreshCw, MoreHorizontal, Ban } from "lucide-react";
 import {
@@ -17,13 +18,18 @@ import type { RouterOutputs } from "@/lib/trpc";
 type PendingInvitation = RouterOutputs["user"]["getPendingInvitations"][number];
 
 export function InvitationRowActions({ invitation }: { invitation: PendingInvitation }) {
+  const router = useRouter();
   const utils = trpc.useUtils();
   const [revokeOpen, setRevokeOpen] = useState(false);
 
   const resendMutation = trpc.user.resendInvitation.useMutation({
     onSuccess: () => {
       toast.success(`Invitation resent to ${invitation.email}`);
+      // getPendingInvitations is fetched server-side in users/page.tsx, not
+      // via useQuery on the client — invalidate() has nothing to refetch,
+      // router.refresh() is what actually re-renders the list.
       utils.user.getPendingInvitations.invalidate();
+      router.refresh();
     },
     onError: (error) => toast.error(error.message || "Failed to resend invitation"),
   });
@@ -32,6 +38,7 @@ export function InvitationRowActions({ invitation }: { invitation: PendingInvita
     onSuccess: () => {
       toast.success("Invitation revoked");
       utils.user.getPendingInvitations.invalidate();
+      router.refresh();
     },
     onError: (error) => toast.error(error.message || "Failed to revoke invitation"),
   });
