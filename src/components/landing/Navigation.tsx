@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
 import { Menu, X, ChevronRight, Sparkles } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const navLinks = [
   { label: "Features", href: "#features" },
@@ -12,6 +13,7 @@ const navLinks = [
 ];
 
 export function Navigation() {
+  const { user } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -76,6 +78,18 @@ export function Navigation() {
             </Link>
           </Show>
           <Show when="signed-in">
+            <Link href="/dashboard" className="group flex items-center gap-2.5">
+              <div className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center">
+                <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
+                <div className="absolute inset-[1px] rounded-[7px] bg-zinc-900" />
+                <span className="relative font-mono text-xs font-bold text-cyan-300">
+                  {user?.name?.charAt(0).toUpperCase() || "U"}
+                </span>
+              </div>
+              <span className="text-sm font-medium text-zinc-300 transition-colors group-hover:text-white">
+                {user?.name || "Welcome back"}
+              </span>
+            </Link>
             <Link href="/dashboard">
               <button className="group relative flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition-all duration-300 hover:shadow-cyan-500/30">
                 <span className="relative z-10">Go to Dashboard</span>
@@ -135,6 +149,18 @@ export function Navigation() {
               </Link>
             </Show>
             <Show when="signed-in">
+              <div className="flex items-center gap-2.5 px-4 py-2">
+                <div className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center">
+                  <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
+                  <div className="absolute inset-[1px] rounded-[7px] bg-zinc-900" />
+                  <span className="relative font-mono text-xs font-bold text-cyan-300">
+                    {user?.name?.charAt(0).toUpperCase() || "U"}
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-zinc-300">
+                  {user?.name || "Welcome back"}
+                </span>
+              </div>
               <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}>
                 <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 px-4 py-3 text-sm font-semibold text-white">
                   <Sparkles className="h-4 w-4" />
