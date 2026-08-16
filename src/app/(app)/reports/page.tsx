@@ -1,4 +1,4 @@
-import { AlertTriangle, Trophy, Gem, BarChart3 } from "lucide-react";
+import { AlertTriangle, Trophy, Gem, BarChart3, ClipboardList } from "lucide-react";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
@@ -28,14 +28,19 @@ export default async function ReportsPage() {
   let currentUser;
   let lowStock;
   let supplierPerf;
+  let poSummary;
   let valuation: { total_value: number } | null = null;
   try {
     currentUser = await trpc.auth.current.query();
     const isElevated = ELEVATED_ROLES.has(currentUser.role);
 
-    [lowStock, supplierPerf, valuation] = await Promise.all([
+    [lowStock, supplierPerf, poSummary, valuation] = await Promise.all([
       trpc.report.lowStockReport.query({ location_id: lockedLocationId ?? undefined, limit: 1 }),
       trpc.report.supplierPerformance.query({ location_id: lockedLocationId ?? undefined, period: "month", limit: 500 }),
+      // total_orders/total_value are computed from the fetched page, not a
+      // true independent count — limit: 500 here matches supplierPerf's
+      // same pragmatic "large enough to be the real total" approach above.
+      trpc.report.purchaseOrderSummary.query({ location_id: lockedLocationId ?? undefined, limit: 500 }),
       isElevated
         ? trpc.report.inventoryValuation.query({ location_id: lockedLocationId ?? undefined })
         : Promise.resolve(null),
@@ -66,7 +71,7 @@ export default async function ReportsPage() {
         </div>
       </div>
 
-      <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${isElevated ? "lg:grid-cols-3" : ""}`}>
+      <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${isElevated ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <ReportCard
           href="/stock/low-stock"
           title="Low Stock Alert"
@@ -85,6 +90,16 @@ export default async function ReportsPage() {
           metricValue={`${avgCompletionRate.toFixed(0)}%`}
           metricLabel="Avg Completion (Month)"
           valueClassName={avgCompletionRate >= 90 ? "text-emerald-400" : avgCompletionRate >= 70 ? "text-amber-400" : "text-rose-400"}
+        />
+
+        <ReportCard
+          href="/reports/po-summary"
+          title="PO Summary"
+          description="Order volume & value by supplier"
+          icon={ClipboardList}
+          metricValue={poSummary.total_orders.toLocaleString()}
+          metricLabel="Total Orders"
+          valueClassName="text-white"
         />
 
         {isElevated && valuation && (

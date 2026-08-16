@@ -1,0 +1,88 @@
+import { redirect } from "next/navigation";
+import { TRPCClientError } from "@trpc/client";
+import { ClipboardList, DollarSign } from "lucide-react";
+import { createServerTrpc } from "@/lib/trpc-server";
+import { getSelectedLocationId } from "@/lib/selectedLocation";
+import { DetailBackButton } from "@/components/ui/detail-back-button";
+import { POSummaryFilters } from "@/components/reports/POSummaryFilters";
+import { POSummaryTable, type POSummaryRow } from "@/components/reports/POSummaryTable";
+import { formatCurrency } from "@/lib/dashboardHelpers";
+
+interface POSummaryPageProps {
+  searchParams: Promise<{ status?: string; supplier?: string; location?: string }>;
+}
+
+export default async function POSummaryPage({ searchParams }: POSummaryPageProps) {
+  const params = await searchParams;
+  const status = params.status ?? "";
+  const supplier = params.supplier ?? "";
+  const location = params.location ?? "";
+  const lockedLocationId = await getSelectedLocationId();
+  const effectiveLocationId = lockedLocationId ?? location;
+
+  const trpc = createServerTrpc();
+
+  let data;
+  let lockedLocationName: string | null = null;
+  try {
+    [data, lockedLocationName] = await Promise.all([
+      trpc.report.purchaseOrderSummary.query({
+        status: status || undefined,
+        supplier_id: supplier || undefined,
+        location_id: effectiveLocationId || undefined,
+        limit: 500,
+      }),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+    ]);
+  } catch (error) {
+    if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
+      redirect("/sign-in");
+    }
+    throw error;
+  }
+
+  const rows: POSummaryRow[] = data.by_supplier
+    .map((s) => ({
+      supplierName: s.supplier_name,
+      status: s.status,
+      orderCount: s.order_count,
+      totalValue: s.total_value,
+    }))
+    .sort((a, b) => b.totalValue - a.totalValue);
+
+  return (
+    <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
+      <div className="flex flex-wrap items-center gap-3">
+        <DetailBackButton fallbackHref="/reports" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/10">
+          <ClipboardList className="h-5 w-5 text-cyan-400" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Purchase Order Summary</h1>
+          <p className="text-sm text-zinc-500">Order volume and value by supplier and status</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
+            <ClipboardList className="h-3.5 w-3.5 text-cyan-400" />
+            Total Orders
+          </div>
+          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-white">{data.total_orders.toLocaleString()}</p>
+        </div>
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
+            <DollarSign className="h-3.5 w-3.5 text-emerald-400" />
+            Total Value
+          </div>
+          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-emerald-400">{formatCurrency(data.total_value)}</p>
+        </div>
+      </div>
+
+      <POSummaryFilters status={status} supplier={supplier} location={location} lockedLocationName={lockedLocationName} />
+
+      <POSummaryTable rows={rows} />
+    </div>
+  );
+}
