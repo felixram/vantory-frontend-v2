@@ -151,7 +151,7 @@ export function UserRowActions({ user }: { user: TeamMember }) {
         open={hardDeleteOpen}
         onOpenChange={setHardDeleteOpen}
         title="Permanently delete team member?"
-        description={`This cannot be undone. "${user.name} ${user.lastName}" will be permanently removed, including their Clerk account. Blocked if they have any purchase order audit history.`}
+        description={`This cannot be undone. "${user.name} ${user.lastName}" will be permanently removed and lose all access. Blocked if they have any purchase order audit history.`}
         actionLabel="Delete Permanently"
         destructive
         minLength={10}
