@@ -51,10 +51,11 @@ export function CountReminderSettings({ locations, isAdmin, defaultLocationId }:
     { id: locationId },
     { enabled: !!locationId, refetchOnWindowFocus: false }
   );
-  const { data: users, isLoading: isLoadingUsers } = trpc.user.getAll.useQuery(
-    { role: "USER", status: "ACTIVE", location_id: locationId },
+  const { data: usersData, isLoading: isLoadingUsers } = trpc.user.getAll.useQuery(
+    { role: "USER", status: "ACTIVE", location_id: locationId, limit: 1000 },
     { enabled: !!locationId, refetchOnWindowFocus: false }
   );
+  const users = usersData?.results ?? [];
 
   const isLoading = isLoadingLocation || isLoadingUsers;
 

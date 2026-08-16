@@ -19,6 +19,7 @@ import {
   Receipt,
   BarChart3,
   Percent,
+  Users,
   LogOut,
   ChevronRight,
   ChevronDown,
@@ -76,6 +77,12 @@ const invoicesLink: NavLink = { href: "/invoices", label: "Invoices", icon: Rece
 // read-only view since there's no "browse but can't edit" audience for
 // finance config the way there is for invoice review.
 const taxRatesLink: NavLink = { href: "/tax-rates", label: "Tax Rates", icon: Percent };
+
+// user.getAll isn't hard-gated server-side (authedProcedure), but the page
+// itself blocks non-elevated users outright (see users/page.tsx) — same
+// 403-block pattern as Tax Rates above; managing team access isn't
+// something a USER account should browse to even read-only.
+const usersLink: NavLink = { href: "/users", label: "Users", icon: Users };
 
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
 // all adminProcedure. Non-elevated users only ever see "Count" (the tally
@@ -211,7 +218,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
-        if (link.href === "/reports") return [link, taxRatesLink];
+        if (link.href === "/reports") return [link, taxRatesLink, usersLink];
         return [link];
       })
     : baseNavLinks;
