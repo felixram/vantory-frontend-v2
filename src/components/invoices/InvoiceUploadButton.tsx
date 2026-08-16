@@ -10,8 +10,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Combobox } from "@/components/products/Combobox";
 
+interface InvoiceUploadButtonProps {
+  /** When set, uploads are pre-linked to this PO (matched_purchase_order_id) and the location picker is skipped in favor of the PO's own destination. */
+  purchaseOrderId?: string;
+  defaultLocationId?: string | null;
+}
+
 /** Header "Upload Invoice" trigger + dialog, mirrors AddStockButton's split-out pattern in StockFilters.tsx. */
-export function InvoiceUploadButton() {
+export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: InvoiceUploadButtonProps) {
   const router = useRouter();
   const { isElevated } = useAuth();
   const { locations } = useLocations();
@@ -32,7 +38,10 @@ export function InvoiceUploadButton() {
 
   async function handleUpload() {
     if (files.length === 0) return;
-    const ids = await upload(files, { location_id: locationId || null });
+    const ids = await upload(files, {
+      location_id: (purchaseOrderId ? defaultLocationId : locationId) || null,
+      purchase_order_id: purchaseOrderId || null,
+    });
     if (ids && ids.length > 0) {
       toast.success(`${ids.length} invoice${ids.length > 1 ? "s" : ""} uploaded and processing`);
       handleOpenChange(false);
@@ -44,17 +53,26 @@ export function InvoiceUploadButton() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-500 transition-colors hover:border-indigo-500/30 hover:bg-indigo-950/30 hover:text-indigo-400"
+        className={
+          purchaseOrderId
+            ? "flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors duration-150 hover:bg-zinc-800 hover:text-white"
+            : "flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-500 transition-colors hover:border-indigo-500/30 hover:bg-indigo-950/30 hover:text-indigo-400"
+        }
         title="Upload invoice"
       >
         <Upload className="h-4 w-4" />
+        {purchaseOrderId && "Attach Invoice"}
       </button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Upload Invoice</DialogTitle>
-            <DialogDescription>Upload PDF or image files to process</DialogDescription>
+            <DialogTitle>{purchaseOrderId ? "Attach Invoice" : "Upload Invoice"}</DialogTitle>
+            <DialogDescription>
+              {purchaseOrderId
+                ? "Upload a PDF or image to match against this purchase order"
+                : "Upload PDF or image files to process"}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -87,7 +105,7 @@ export function InvoiceUploadButton() {
               </div>
             )}
 
-            {isElevated && (
+            {isElevated && !purchaseOrderId && (
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-zinc-400">Location (optional)</label>
                 <Combobox value={locationId} options={locations} onChange={setLocationId} placeholder="Select location" clearLabel="No location" />

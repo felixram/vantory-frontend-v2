@@ -21,6 +21,7 @@ import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmailSupplierDialog } from "./EmailSupplierDialog";
 import { ReceiveOrderDialog } from "./ReceiveOrderDialog";
+import { InvoiceUploadButton } from "@/components/invoices/InvoiceUploadButton";
 import { usePurchaseOrderActions } from "@/hooks/usePurchaseOrderActions";
 import type { PurchaseOrderDetail, PurchaseOrderAllowedAction } from "@/types/purchaseOrder";
 
@@ -167,6 +168,8 @@ export function PurchaseOrderActions({ purchaseOrder }: PurchaseOrderActionsProp
         <Mail className="h-4 w-4" />
         Email Supplier
       </button>
+
+      <InvoiceUploadButton purchaseOrderId={purchaseOrder.id} defaultLocationId={purchaseOrder.destination_location_id} />
 
       {canDelete && (
         <button

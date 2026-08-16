@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 
 interface UploadOptions {
   location_id?: string | null;
+  purchase_order_id?: string | null;
 }
 
 export function useInvoiceUpload() {
@@ -23,6 +24,9 @@ export function useInvoiceUpload() {
       }
       if (options?.location_id) {
         formData.append("location_id", options.location_id);
+      }
+      if (options?.purchase_order_id) {
+        formData.append("purchase_order_id", options.purchase_order_id);
       }
 
       // Derive the API base URL from the same env var the tRPC client uses (see src/lib/trpc.ts).
