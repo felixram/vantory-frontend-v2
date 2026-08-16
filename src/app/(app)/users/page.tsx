@@ -8,6 +8,7 @@ import { UsersTable, UsersEmptyState, type TeamMember } from "@/components/users
 import { UsersPagination } from "@/components/users/UsersPagination";
 import { PendingInvitationsSection } from "@/components/users/PendingInvitationsSection";
 import { InviteUserDialog } from "@/components/users/InviteUserDialog";
+import { UserAuditLogDialog } from "@/components/users/UserAuditLogDialog";
 
 const PAGE_SIZE = 20;
 const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
@@ -98,7 +99,10 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           </div>
         </div>
 
-        <InviteUserDialog />
+        <div className="flex flex-shrink-0 items-center gap-3">
+          <UserAuditLogDialog />
+          <InviteUserDialog />
+        </div>
       </div>
 
       {invitations.length > 0 && <PendingInvitationsSection invitations={invitations} />}
