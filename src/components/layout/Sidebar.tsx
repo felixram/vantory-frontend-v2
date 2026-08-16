@@ -344,7 +344,11 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         <div className="absolute left-4 right-4 top-0 h-px bg-gradient-to-r from-transparent via-zinc-700/50 to-transparent" />
 
         {user && (
-          <div className="mb-3 flex items-center gap-3 rounded-lg p-2">
+          <Link
+            href="/profile"
+            onClick={handleNavClick}
+            className="mb-3 flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-zinc-800/60"
+          >
             <div className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center">
               <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-600/5" />
               <div className="absolute inset-[1px] rounded-[11px] bg-zinc-900" />
@@ -361,7 +365,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                 <p className="truncate text-[11px] font-medium text-zinc-500">{user.tenantName}</p>
               )}
             </div>
-          </div>
+          </Link>
         )}
 
         <button
