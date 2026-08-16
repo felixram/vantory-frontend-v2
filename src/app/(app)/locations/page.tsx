@@ -6,6 +6,7 @@ import { LocationsFilters } from "@/components/locations/LocationsFilters";
 import { LocationsTable, LocationsEmptyState, type Location } from "@/components/locations/LocationsTable";
 import { LocationsPagination } from "@/components/locations/LocationsPagination";
 import { AddLocationDialog } from "@/components/locations/AddLocationDialog";
+import { RecentlyDeletedDialog } from "@/components/locations/RecentlyDeletedDialog";
 
 const PAGE_SIZE = 20;
 
@@ -51,7 +52,10 @@ export default async function LocationsPage({ searchParams }: LocationsPageProps
           </div>
         </div>
 
-        <AddLocationDialog />
+        <div className="flex flex-shrink-0 items-center gap-3">
+          <RecentlyDeletedDialog />
+          <AddLocationDialog />
+        </div>
       </div>
 
       <LocationsFilters search={search} status={status} />
