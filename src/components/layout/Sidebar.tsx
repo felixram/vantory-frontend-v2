@@ -357,6 +357,9 @@ export function Sidebar({ onNavigate }: SidebarProps) {
               <p className={cn("text-[11px] font-medium", isElevated ? "text-amber-500/80" : "text-zinc-600")}>
                 {user.role === "ADMIN" ? "Administrator" : user.role === "MANAGER" ? "Manager" : "User"}
               </p>
+              {user.tenantName && (
+                <p className="truncate text-[11px] font-medium text-zinc-500">{user.tenantName}</p>
+              )}
             </div>
           </div>
         )}
