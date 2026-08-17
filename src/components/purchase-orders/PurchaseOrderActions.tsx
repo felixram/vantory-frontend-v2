@@ -169,7 +169,9 @@ export function PurchaseOrderActions({ purchaseOrder }: PurchaseOrderActionsProp
         Email Supplier
       </button>
 
-      <InvoiceUploadButton purchaseOrderId={purchaseOrder.id} defaultLocationId={purchaseOrder.destination_location_id} />
+      {purchaseOrder.status === "RECEIVED" && (
+        <InvoiceUploadButton purchaseOrderId={purchaseOrder.id} defaultLocationId={purchaseOrder.destination_location_id} />
+      )}
 
       {canDelete && (
         <button
