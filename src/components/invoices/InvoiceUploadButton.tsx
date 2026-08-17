@@ -26,6 +26,7 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [locationId, setLocationId] = useState("");
+  const [isDragActive, setIsDragActive] = useState(false);
 
   function handleOpenChange(next: boolean) {
     if (isUploading) return;
@@ -34,6 +35,27 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
       setLocationId("");
     }
     setOpen(next);
+  }
+
+  // The browser's default behavior for an unhandled drop is to navigate away
+  // and open the file, so dragover must call preventDefault() too, not just
+  // drop, or the browser rejects the drop before it ever reaches us.
+  function handleDragOver(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setIsDragActive(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setIsDragActive(false);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setIsDragActive(false);
+    if (e.dataTransfer.files.length > 0) {
+      setFiles(Array.from(e.dataTransfer.files));
+    }
   }
 
   async function handleUpload() {
@@ -76,7 +98,17 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
           </DialogHeader>
 
           <div className="space-y-4">
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-800/50 px-4 py-8 transition-colors hover:border-indigo-500/40 hover:bg-indigo-950/20">
+            <label
+              onDragEnter={handleDragOver}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 transition-colors ${
+                isDragActive
+                  ? "border-indigo-500/60 bg-indigo-950/30"
+                  : "border-zinc-700 bg-zinc-800/50 hover:border-indigo-500/40 hover:bg-indigo-950/20"
+              }`}
+            >
               <Upload className="h-8 w-8 text-zinc-500" />
               <span className="text-sm text-zinc-400">
                 {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to browse or drop files here"}
