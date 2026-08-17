@@ -172,6 +172,7 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
             invoiceTaxAmount={invoice.tax_amount}
             invoiceTotal={invoice.total}
             isEditable={isEditable}
+            status={invoice.status}
           />
         </div>
 

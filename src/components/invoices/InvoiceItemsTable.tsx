@@ -3,13 +3,19 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Package, AlertTriangle, PackageX } from "lucide-react";
+import { Package, AlertTriangle, PackageX, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { lineTotalWithDiscount } from "@/lib/discountMath";
+import { INVOICE_STATUS } from "@/lib/constants/invoiceStatus";
 import { DiscrepancyBadge } from "./DiscrepancyBadge";
 import { InvoiceProductPicker } from "./InvoiceProductPicker";
 import { InvoiceTaxRatePicker } from "./InvoiceTaxRatePicker";
+
+// Same set InvoiceStatusPoller treats as "still working" — items are never
+// inserted until processing clears this range, so an empty list here means
+// "not ready yet," not "extraction found nothing."
+const PROCESSING_STATES: string[] = [INVOICE_STATUS.PENDING, INVOICE_STATUS.PROCESSING, INVOICE_STATUS.EXTRACTED];
 
 interface InvoiceItem {
   id: string;
@@ -46,6 +52,8 @@ interface InvoiceItemsTableProps {
   invoiceTotal?: number | null;
   /** Enables product matching, qty/price editing, and OOS/taxable toggles. Only valid while the invoice is REVIEW/MATCHED and the viewer is elevated. */
   isEditable?: boolean;
+  /** Distinguishes "still extracting, no items yet" from a genuinely empty result. */
+  status?: string;
 }
 
 // Grid ratios — desktop: 4.4 : 4.3 : 1 : 1 : 1 : 3.3 (Description, Product, Qty,
@@ -335,8 +343,17 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
   );
 }
 
-export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, invoiceTotal, isEditable = false }: InvoiceItemsTableProps) {
+export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, invoiceTotal, isEditable = false, status }: InvoiceItemsTableProps) {
   if (!items || items.length === 0) {
+    if (status && PROCESSING_STATES.includes(status)) {
+      return (
+        <div className="flex flex-col items-center justify-center py-6">
+          <Loader2 className="h-6 w-6 animate-spin text-indigo-400" />
+          <p className="mt-2 text-xs text-zinc-500">Processing invoice — extracting items...</p>
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-col items-center justify-center py-6">
         <Package className="h-6 w-6 text-zinc-600" />
