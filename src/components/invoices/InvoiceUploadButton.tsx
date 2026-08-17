@@ -7,6 +7,7 @@ import { Upload, FileText } from "lucide-react";
 import { useInvoiceUpload } from "@/hooks/useInvoiceUpload";
 import { useLocations } from "@/hooks/useLocations";
 import { useAuth } from "@/hooks/useAuth";
+import { useSelectedLocation } from "@/hooks/useSelectedLocation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Combobox } from "@/components/products/Combobox";
 
@@ -19,9 +20,10 @@ interface InvoiceUploadButtonProps {
 /** Header "Upload Invoice" trigger + dialog, mirrors AddStockButton's split-out pattern in StockFilters.tsx. */
 export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: InvoiceUploadButtonProps) {
   const router = useRouter();
-  const { user, isElevated } = useAuth();
+  const { isElevated } = useAuth();
   const { locations } = useLocations();
   const { upload, isUploading } = useInvoiceUpload();
+  const { selectedLocationId } = useSelectedLocation();
 
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -35,18 +37,21 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
   const needsLocation = isElevated && !purchaseOrderId;
   const canUpload = files.length > 0 && !isUploading && (!needsLocation || !!locationId);
 
-  // Reset (and, on open, pre-fill Location from the uploader's own location
-  // when they have one, e.g. MANAGER) on every open/close transition — react
-  // to it during render rather than useEffect (forbidden by this repo's
+  // Reset (and, on open, pre-fill Location from the sidebar's currently
+  // selected location) on every open/close transition — react to it during
+  // render rather than useEffect (forbidden by this repo's
   // react-hooks/set-state-in-effect lint rule) so a fresh open never shows a
-  // stale value from useState's one-time initializer, which only sees
-  // `user` if the auth query already resolved before this component's very
-  // first mount.
+  // stale value from useState's one-time initializer. Deliberately
+  // selectedLocationId (the "Warehouse b" the user is actively working in),
+  // not user.location_id — that's the uploader's static home location on
+  // their User row, an unrelated field that's essentially arbitrary for
+  // ADMIN, who works across locations via this same picker everywhere else
+  // in the app (locations list, stock, invoices list default filter, etc).
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setLocationId(user?.location_id ?? "");
+      setLocationId(selectedLocationId ?? "");
     } else {
       setFiles([]);
     }
