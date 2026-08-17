@@ -12,6 +12,7 @@ const STATUS_LABELS: Record<(typeof ORDER_STATUSES)[number], string> = {
   PENDING_APPROVAL: "Pending Approval",
   APPROVED: "Approved",
   ORDERED: "Ordered",
+  PARTIALLY_RECEIVED: "Partially Received",
   RECEIVED: "Received",
   REJECTED: "Rejected",
   CANCELLED: "Cancelled",
