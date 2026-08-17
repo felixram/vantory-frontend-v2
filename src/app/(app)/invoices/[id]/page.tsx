@@ -45,7 +45,7 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
 
   return (
     <div className="min-h-screen bg-zinc-950 p-4 lg:p-6">
-      <InvoiceStatusPoller status={invoice.status} />
+      <InvoiceStatusPoller invoiceId={invoice.id} status={invoice.status} />
       <div className="mx-auto max-w-[1600px]">
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-bottom-4 duration-500">
