@@ -46,13 +46,37 @@ const REASON_ACTION_CONFIG: Record<
   ReasonActionKey,
   { label: string; icon: typeof Send; destructive?: boolean; minLength?: number; description?: string; variant: Variant }
 > = {
-  submit_for_approval: { label: "Submit for Approval", icon: Send, variant: "primary" },
-  approve: { label: "Approve", icon: CheckCircle2, variant: "primary" },
+  submit_for_approval: {
+    label: "Submit for Approval",
+    icon: Send,
+    minLength: 0,
+    description: "Optional: note anything the approver should know.",
+    variant: "primary",
+  },
+  approve: {
+    label: "Approve",
+    icon: CheckCircle2,
+    minLength: 0,
+    description: "Optional: note why, if useful for the record.",
+    variant: "primary",
+  },
   reject: { label: "Reject", icon: XCircle, destructive: true, variant: "destructive" },
-  mark_ordered: { label: "Mark as Ordered", icon: Truck, variant: "primary" },
+  mark_ordered: {
+    label: "Mark as Ordered",
+    icon: Truck,
+    minLength: 0,
+    description: "Optional: note why, if useful for the record.",
+    variant: "primary",
+  },
   cancel: { label: "Cancel Order", icon: Ban, destructive: true, variant: "destructive" },
   move_to_draft: { label: "Move to Draft", icon: RotateCcw, variant: "neutral" },
-  resubmit: { label: "Resubmit for Approval", icon: RefreshCcw, variant: "primary" },
+  resubmit: {
+    label: "Resubmit for Approval",
+    icon: RefreshCcw,
+    minLength: 0,
+    description: "Optional: note what changed since the last submission.",
+    variant: "primary",
+  },
   unlock: { label: "Unlock for Editing", icon: Unlock, variant: "neutral" },
   lock: {
     label: "Lock",
