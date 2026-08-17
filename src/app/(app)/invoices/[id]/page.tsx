@@ -9,6 +9,7 @@ import { InvoiceDocumentSection } from "@/components/invoices/InvoiceDocumentSec
 import { InvoiceItemsTable } from "@/components/invoices/InvoiceItemsTable";
 import { InvoiceMatchEditor } from "@/components/invoices/InvoiceMatchEditor";
 import { InvoiceActions } from "@/components/invoices/InvoiceActions";
+import { DuplicateInvoiceWarning } from "@/components/invoices/DuplicateInvoiceWarning";
 import { InvoiceStatusPoller } from "@/components/invoices/InvoiceStatusPoller";
 import { INVOICE_REVIEW_STATES } from "@/lib/constants/invoiceStatus";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,8 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
             </div>
           </div>
         </div>
+
+        <DuplicateInvoiceWarning invoiceId={invoice.id} invoiceNumber={invoice.invoice_number} />
 
         {isElevated && (
           <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500" style={{ animationDelay: "50ms", animationFillMode: "both" }}>
