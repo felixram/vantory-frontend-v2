@@ -31,6 +31,15 @@ export function InvoiceMatchEditor({
   const [poId, setPoId] = useState(matchedPurchaseOrderId ?? "");
   const { purchaseOrders, isLoading: isLoadingPOs } = usePurchaseOrdersForSupplier(supplierId || null);
 
+  // Non-blocking nudge: poMatcher's auto-match only fires above a 0.3 item-
+  // overlap score, so a reviewer can easily miss a real open PO for this
+  // supplier. Only relevant while nothing is matched yet.
+  const { data: openPOSuggestion } = trpc.invoice.suggestOpenPO.useQuery(
+    { supplierId },
+    { enabled: !!supplierId && !poId }
+  );
+  const suggestion = openPOSuggestion?.suggestion;
+
   // Local state is seeded from props once and updated optimistically on
   // every change (below) — no need to resync from props via an effect,
   // since a solo editor's own change already keeps the two in lockstep,
@@ -99,6 +108,21 @@ export function InvoiceMatchEditor({
             isLoading={isLoadingPOs}
           />
           {!matchedPurchaseOrderId && !poId && <p className="mt-1.5 text-xs text-amber-400">No purchase order matched</p>}
+          {!matchedPurchaseOrderId && !poId && suggestion && (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-indigo-500/20 bg-indigo-500/5 px-2.5 py-1.5">
+              <span className="text-xs text-indigo-300">
+                {suggestion.po_number || suggestion.id.slice(0, 8)} is open for this supplier
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePoChange(suggestion.id)}
+                disabled={updateMutation.isPending}
+                className="shrink-0 text-xs font-medium text-indigo-400 hover:text-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Match it
+              </button>
+            </div>
+          )}
           {matchedPurchaseOrderId && matchedPurchaseOrderId === poId && (
             <Link href={`/purchase-orders/${matchedPurchaseOrderId}`} className="mt-1.5 inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300">
               <ExternalLink className="h-3 w-3" />
