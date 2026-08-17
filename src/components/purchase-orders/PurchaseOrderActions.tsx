@@ -85,7 +85,8 @@ export function PurchaseOrderActions({ purchaseOrder }: PurchaseOrderActionsProp
 
   const allowed = new Set<PurchaseOrderAllowedAction>(purchaseOrder.allowedActions);
   const canDelete = allowed.has("delete");
-  const canEmail = !!purchaseOrder.supplier?.email;
+  const canEmail = allowed.has("email_supplier");
+  const hasSupplierEmail = !!purchaseOrder.supplier?.email;
 
   const reasonActionHandlers: Record<ReasonActionKey, (id: string, reason: string) => Promise<unknown>> = {
     submit_for_approval: actions.submitForApproval,
@@ -158,16 +159,18 @@ export function PurchaseOrderActions({ purchaseOrder }: PurchaseOrderActionsProp
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={() => setEmailOpen(true)}
-        disabled={!canEmail}
-        title={canEmail ? undefined : "Supplier has no email on file"}
-        className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/50 px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Mail className="h-4 w-4" />
-        Email Supplier
-      </button>
+      {canEmail && (
+        <button
+          type="button"
+          onClick={() => setEmailOpen(true)}
+          disabled={!hasSupplierEmail}
+          title={hasSupplierEmail ? undefined : "Supplier has no email on file"}
+          className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/50 px-3.5 py-2 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Mail className="h-4 w-4" />
+          Email Supplier
+        </button>
+      )}
 
       {purchaseOrder.status === "RECEIVED" && (
         <InvoiceUploadButton purchaseOrderId={purchaseOrder.id} defaultLocationId={purchaseOrder.destination_location_id} />
