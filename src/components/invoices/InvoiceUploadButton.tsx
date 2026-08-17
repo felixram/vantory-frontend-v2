@@ -19,7 +19,7 @@ interface InvoiceUploadButtonProps {
 /** Header "Upload Invoice" trigger + dialog, mirrors AddStockButton's split-out pattern in StockFilters.tsx. */
 export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: InvoiceUploadButtonProps) {
   const router = useRouter();
-  const { isElevated } = useAuth();
+  const { user, isElevated } = useAuth();
   const { locations } = useLocations();
   const { upload, isUploading } = useInvoiceUpload();
 
@@ -28,12 +28,32 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
   const [locationId, setLocationId] = useState("");
   const [isDragActive, setIsDragActive] = useState(false);
 
+  // Confirming an invoice with no location fails outright unless it's
+  // matched to an ORDERED PO (see confirmInvoice.ts's updateStockDirectly
+  // fallback) — there's no tenant-wide default location to fall back on, so
+  // this must be required whenever the picker is the only source of it.
+  const needsLocation = isElevated && !purchaseOrderId;
+  const canUpload = files.length > 0 && !isUploading && (!needsLocation || !!locationId);
+
+  // Reset (and, on open, pre-fill Location from the uploader's own location
+  // when they have one, e.g. MANAGER) on every open/close transition — react
+  // to it during render rather than useEffect (forbidden by this repo's
+  // react-hooks/set-state-in-effect lint rule) so a fresh open never shows a
+  // stale value from useState's one-time initializer, which only sees
+  // `user` if the auth query already resolved before this component's very
+  // first mount.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setLocationId(user?.location_id ?? "");
+    } else {
+      setFiles([]);
+    }
+  }
+
   function handleOpenChange(next: boolean) {
     if (isUploading) return;
-    if (!next) {
-      setFiles([]);
-      setLocationId("");
-    }
     setOpen(next);
   }
 
@@ -59,7 +79,7 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
   }
 
   async function handleUpload() {
-    if (files.length === 0) return;
+    if (!canUpload) return;
     const ids = await upload(files, {
       location_id: (purchaseOrderId ? defaultLocationId : locationId) || null,
       purchase_order_id: purchaseOrderId || null,
@@ -137,16 +157,18 @@ export function InvoiceUploadButton({ purchaseOrderId, defaultLocationId }: Invo
               </div>
             )}
 
-            {isElevated && !purchaseOrderId && (
+            {needsLocation && (
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-zinc-400">Location (optional)</label>
-                <Combobox value={locationId} options={locations} onChange={setLocationId} placeholder="Select location" clearLabel="No location" />
+                <label className="mb-1.5 block text-sm font-medium text-zinc-400">
+                  Location<span className="ml-0.5 text-rose-400">*</span>
+                </label>
+                <Combobox value={locationId} options={locations} onChange={setLocationId} placeholder="Select location" />
               </div>
             )}
 
             <button
               onClick={handleUpload}
-              disabled={files.length === 0 || isUploading}
+              disabled={!canUpload}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all hover:from-indigo-600 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isUploading ? (
