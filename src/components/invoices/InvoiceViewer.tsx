@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { FileText, ZoomIn, ZoomOut, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +22,29 @@ export function InvoiceViewer({
   className,
 }: InvoiceViewerProps) {
   const [zoom, setZoom] = useState(1);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const handleZoomIn = useCallback(() => setZoom((z) => Math.min(z + 0.25, 3)), []);
   const handleZoomOut = useCallback(() => setZoom((z) => Math.max(z - 0.25, 0.5)), []);
+
+  // Once the user touches the PDF (Chrome's built-in viewer, its own
+  // browsing context), it holds keyboard/pointer focus. Clicking something
+  // else in the app then takes two clicks — Chrome appears to spend the
+  // first one only returning focus to the top document, without completing
+  // a full click on the actual target — most visibly reported as the page's
+  // Back button needing a "first try" that does nothing. Blurring the
+  // iframe on pointerdown (fires before click) returns focus to the parent
+  // document a tick earlier, so the same click that starts the interaction
+  // also completes it.
+  useEffect(() => {
+    function blurIframeOnOutsidePointerDown(e: PointerEvent) {
+      if (document.activeElement === iframeRef.current && !iframeRef.current?.contains(e.target as Node)) {
+        iframeRef.current?.blur();
+      }
+    }
+    document.addEventListener("pointerdown", blurIframeOnOutsidePointerDown, true);
+    return () => document.removeEventListener("pointerdown", blurIframeOnOutsidePointerDown, true);
+  }, []);
 
   const isPdf = contentType?.includes("pdf");
   const isImage = contentType?.startsWith("image/");
@@ -100,6 +120,7 @@ export function InvoiceViewer({
       <div className="relative overflow-auto bg-zinc-950" style={{ maxHeight }}>
         {isPdf ? (
           <iframe
+            ref={iframeRef}
             src={url}
             className="w-full border-0"
             style={{ height: maxHeight }}
