@@ -64,7 +64,13 @@ export function usePurchaseOrderActions() {
       updateMutation
         .mutateAsync({ purchaseOrderId: id, status: "RECEIVED", reason, receivedItems })
         .then((result) => {
-          toast.success("Purchase order received");
+          // The server computes the real outcome from item coverage — it
+          // may not be the full "RECEIVED" the client asked for.
+          toast.success(
+            result.status === "PARTIALLY_RECEIVED"
+              ? "Purchase order partially received — items still outstanding"
+              : "Purchase order received"
+          );
           return result;
         }),
     cancel: (id: string, reason: string) => updateStatus(id, "CANCELLED", reason, "Purchase order cancelled"),

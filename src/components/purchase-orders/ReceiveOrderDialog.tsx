@@ -28,7 +28,12 @@ interface ReceiveDraft {
 function buildInitialDrafts(items: PurchaseOrderItem[]): Record<string, ReceiveDraft> {
   const drafts: Record<string, ReceiveDraft> = {};
   for (const item of items) {
-    drafts[item.id] = { qty: String(item.received_qty ?? item.qty), notes: item.received_notes ?? "" };
+    // received_qty is now a running cumulative total (accumulated across
+    // possibly multiple receiving events), so the input represents "how
+    // much are you receiving right now" — prefill with what's still
+    // outstanding, not the already-received amount.
+    const remaining = item.qty - (item.received_qty ?? 0);
+    drafts[item.id] = { qty: String(Math.max(remaining, 0)), notes: item.received_notes ?? "" };
   }
   return drafts;
 }
@@ -60,9 +65,13 @@ export function ReceiveOrderDialog({ open, onOpenChange, purchaseOrderId, items 
     setDrafts((prev) => ({ ...prev, [itemId]: { ...prev[itemId], ...patch } }));
   }
 
+  function remainingQty(item: PurchaseOrderItem) {
+    return Math.max(item.qty - (item.received_qty ?? 0), 0);
+  }
+
   const hasDiscrepancy = items.some((item) => {
     const parsed = Number(drafts[item.id]?.qty);
-    return Number.isFinite(parsed) && parsed !== item.qty;
+    return Number.isFinite(parsed) && parsed !== remainingQty(item);
   });
 
   async function handleSubmit() {
@@ -70,7 +79,7 @@ export function ReceiveOrderDialog({ open, onOpenChange, purchaseOrderId, items 
       const draftQty = Number(drafts[item.id]?.qty);
       return {
         itemId: item.id,
-        receivedQty: Number.isFinite(draftQty) ? draftQty : item.qty,
+        receivedQty: Number.isFinite(draftQty) ? draftQty : remainingQty(item),
         notes: drafts[item.id]?.notes ? drafts[item.id]!.notes : undefined,
       };
     });
@@ -108,7 +117,7 @@ export function ReceiveOrderDialog({ open, onOpenChange, purchaseOrderId, items 
                 <tr className="border-b border-zinc-800 bg-zinc-900/60 text-left text-xs font-medium uppercase tracking-wide text-zinc-500">
                   <th className="px-3 py-2">Product</th>
                   <th className="w-24 px-3 py-2">Expected</th>
-                  <th className="w-28 px-3 py-2">Received</th>
+                  <th className="w-28 px-3 py-2">Receiving now</th>
                   <th className="px-3 py-2">Notes</th>
                 </tr>
               </thead>
@@ -118,6 +127,9 @@ export function ReceiveOrderDialog({ open, onOpenChange, purchaseOrderId, items 
                     <td className="px-3 py-2 text-zinc-200">{item.product?.name ?? "Unknown product"}</td>
                     <td className="px-3 py-2 tabular-nums text-zinc-400">
                       {item.qty} {item.unit}
+                      {(item.received_qty ?? 0) > 0 && (
+                        <div className="mt-0.5 text-xs text-cyan-500">Already received: {item.received_qty}</div>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <input
