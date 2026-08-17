@@ -13,6 +13,7 @@ export interface InvoiceListItem {
   received_at: string | Date | null;
   createdAt: string | Date;
   location_name: string | null;
+  invoice_number: string | null;
 }
 
 function confidenceStyle(confidence: number) {
@@ -52,6 +53,9 @@ function InvoiceRow({ invoice }: { invoice: InvoiceListItem }) {
           <Building2 className="h-3.5 w-3.5 text-zinc-600 shrink-0" />
           <div className="min-w-0">
             <span className="block truncate text-sm text-zinc-400">{invoice.from_name || invoice.from_email || "Unknown sender"}</span>
+            {invoice.invoice_number && (
+              <span className="block truncate text-[11px] text-zinc-600">Invoice #{invoice.invoice_number}</span>
+            )}
             {invoice.location_name && (
               <span className="flex items-center gap-1 text-[11px] text-zinc-600">
                 <MapPin className="h-2.5 w-2.5" />
@@ -99,6 +103,9 @@ function InvoiceRow({ invoice }: { invoice: InvoiceListItem }) {
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-zinc-300">{invoice.from_name || invoice.from_email || "Unknown sender"}</p>
+              {invoice.invoice_number && (
+                <span className="block truncate text-[11px] text-zinc-600 mt-0.5">Invoice #{invoice.invoice_number}</span>
+              )}
               {invoice.location_name && (
                 <span className="flex items-center gap-1 text-[11px] text-zinc-600 mt-0.5">
                   <MapPin className="h-2.5 w-2.5" />

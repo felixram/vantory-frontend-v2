@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
-import { Building2, ClipboardList, AlertCircle, Mail, Calendar, User, FileText, ExternalLink, MapPin } from "lucide-react";
+import { Building2, ClipboardList, AlertCircle, Mail, Calendar, User, FileText, ExternalLink, MapPin, Hash } from "lucide-react";
 import Link from "next/link";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { DetailBackButton } from "@/components/ui/detail-back-button";
@@ -92,6 +92,12 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
                 <div className="flex items-center gap-2">
                   <FileText className="h-3.5 w-3.5 text-zinc-600" />
                   <span className="truncate text-sm text-zinc-400">{invoice.subject}</span>
+                </div>
+              )}
+              {invoice.invoice_number && (
+                <div className="flex items-center gap-2">
+                  <Hash className="h-3.5 w-3.5 text-zinc-600" />
+                  <span className="text-sm text-zinc-400">Invoice #{invoice.invoice_number}</span>
                 </div>
               )}
               {invoice.received_at && (
