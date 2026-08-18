@@ -63,7 +63,7 @@ export default async function InvoiceSettingsPage() {
 
           {config.locationEmails && config.locationEmails.length > 0 ? (
             <div className="space-y-2">
-              {config.locationEmails.map((loc) => (
+              {config.locationEmails.map((loc: (typeof config.locationEmails)[number]) => (
                 <div key={loc.id} className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950/50 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
