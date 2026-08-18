@@ -55,7 +55,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   const [priceHistory, costAnalysis] = isElevated
     ? await Promise.all([
         trpc.product.getPriceHistory.query({ product_id: id, limit: PRICE_HISTORY_PAGE_SIZE, offset: 0 }),
-        trpc.product.getCostAnalysis.query({ product_id: id }).catch((error) => {
+        trpc.product.getCostAnalysis.query({ product_id: id }).catch((error: unknown) => {
           // No pricing history yet is a normal state for a brand-new
           // product, not a page-breaking error.
           if (error instanceof TRPCClientError && error.data?.code === "NOT_FOUND") return null;
