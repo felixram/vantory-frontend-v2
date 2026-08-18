@@ -48,7 +48,7 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
       orderCount: s.order_count,
       totalValue: s.total_value,
     }))
-    .sort((a, b) => b.totalValue - a.totalValue);
+    .sort((a: POSummaryRow, b: POSummaryRow) => b.totalValue - a.totalValue);
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">

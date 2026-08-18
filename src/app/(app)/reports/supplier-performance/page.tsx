@@ -50,9 +50,10 @@ export default async function SupplierPerformancePage({ searchParams }: Supplier
       completionRate: s.total_orders > 0 ? (s.completed_orders / s.total_orders) * 100 : 0,
       avgOrderValue: s.average_order_value,
     }))
-    .sort((a, b) => b.completionRate - a.completionRate);
+    .sort((a: SupplierPerformanceRow, b: SupplierPerformanceRow) => b.completionRate - a.completionRate);
 
-  const avgCompletionRate = rows.length > 0 ? rows.reduce((sum, r) => sum + r.completionRate, 0) / rows.length : 0;
+  const avgCompletionRate =
+    rows.length > 0 ? rows.reduce((sum: number, r: SupplierPerformanceRow) => sum + r.completionRate, 0) / rows.length : 0;
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
