@@ -56,7 +56,11 @@ export default async function ReportsPage() {
   const supplierCount = supplierPerf.suppliers.length;
   const avgCompletionRate =
     supplierCount > 0
-      ? supplierPerf.suppliers.reduce((sum, s) => sum + (s.total_orders > 0 ? (s.completed_orders / s.total_orders) * 100 : 0), 0) / supplierCount
+      ? supplierPerf.suppliers.reduce(
+          (sum: number, s: (typeof supplierPerf.suppliers)[number]) =>
+            sum + (s.total_orders > 0 ? (s.completed_orders / s.total_orders) * 100 : 0),
+          0
+        ) / supplierCount
       : 0;
 
   return (

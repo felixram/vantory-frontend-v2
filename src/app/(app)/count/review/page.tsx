@@ -77,7 +77,7 @@ export default async function CountReviewListPage({ searchParams }: CountReviewL
             {sessions.length} count{sessions.length === 1 ? "" : "s"} awaiting review
           </p>
           <div className="space-y-3">
-            {sessions.map((session) => (
+            {sessions.map((session: (typeof sessions)[number]) => (
               <Link
                 key={session.id}
                 href={`/count/review/${session.id}`}
