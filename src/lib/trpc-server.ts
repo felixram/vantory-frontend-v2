@@ -1,7 +1,8 @@
 import "server-only";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { auth } from "@clerk/nextjs/server";
-import type { AppRouter } from "../../../server-v2/src";
+import type { appRouter } from "server-v2/src/server/routers/index.ts";
+type AppRouter = typeof appRouter;
 
 /**
  * Vanilla (non-React) tRPC client for Server Components — attaches the

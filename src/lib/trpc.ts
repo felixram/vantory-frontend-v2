@@ -1,7 +1,8 @@
 import { createTRPCReact } from "@trpc/react-query";
 import { httpBatchLink } from "@trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
-import type { AppRouter } from "../../../server-v2/src";
+import type { appRouter } from "server-v2/src/server/routers/index.ts";
+type AppRouter = typeof appRouter;
 
 // Ambient, minimal — Clerk's own global Window augmentation isn't reliably
 // picked up from this file's import graph alone.
