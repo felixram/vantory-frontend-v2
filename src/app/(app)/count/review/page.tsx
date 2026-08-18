@@ -29,7 +29,7 @@ export default async function CountReviewListPage({ searchParams }: CountReviewL
   try {
     [sessions, lockedLocationName] = await Promise.all([
       trpc.inventoryCount.getCountsForReview.query({ location_id: lockedLocationId ?? undefined }),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
