@@ -32,7 +32,7 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
         location_id: effectiveLocationId || undefined,
         limit: 500,
       }),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -42,7 +42,7 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
   }
 
   const rows: POSummaryRow[] = data.by_supplier
-    .map((s) => ({
+    .map((s: (typeof data.by_supplier)[number]) => ({
       supplierName: s.supplier_name,
       status: s.status,
       orderCount: s.order_count,

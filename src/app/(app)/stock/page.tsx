@@ -52,7 +52,7 @@ export default async function StockPage({ searchParams }: StockPageProps) {
         offset: (page - 1) * PAGE_SIZE,
         mode: "list",
       }),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {

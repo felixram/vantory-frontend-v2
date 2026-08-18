@@ -42,7 +42,7 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
       }),
       trpc.invoice.getStats.query({ locationId: effectiveLocationId }),
       trpc.auth.current.query(),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {

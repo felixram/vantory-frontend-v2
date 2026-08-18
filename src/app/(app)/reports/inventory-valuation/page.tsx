@@ -62,7 +62,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
         location_id: effectiveLocationId || undefined,
         category_id: category || undefined,
       }),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -73,7 +73,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
 
   const avgValue = data.total_items > 0 ? data.total_value / data.total_items : 0;
 
-  const byLocation: ValuationBreakdownRow[] = data.by_location.map((row) => ({
+  const byLocation: ValuationBreakdownRow[] = data.by_location.map((row: (typeof data.by_location)[number]) => ({
     id: row.location_id,
     name: row.location_name,
     countLabel: `${row.item_count.toLocaleString()} ${row.item_count === 1 ? "item" : "items"}`,
@@ -81,7 +81,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
     percentage: row.percentage,
   }));
 
-  const byCategory: ValuationBreakdownRow[] = data.by_category.map((row) => ({
+  const byCategory: ValuationBreakdownRow[] = data.by_category.map((row: (typeof data.by_category)[number]) => ({
     id: row.category_id,
     name: row.category_name,
     countLabel: `${row.item_count.toLocaleString()} ${row.item_count === 1 ? "item" : "items"}`,
@@ -89,7 +89,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
     percentage: row.percentage,
   }));
 
-  const byProduct: ValuationBreakdownRow[] = data.by_product.map((row) => ({
+  const byProduct: ValuationBreakdownRow[] = data.by_product.map((row: (typeof data.by_product)[number]) => ({
     id: row.product_id,
     name: row.product_name,
     countLabel: row.unit_name ? `${row.qty.toLocaleString()} ${row.unit_name}` : row.qty.toLocaleString(),

@@ -32,7 +32,7 @@ export default async function SupplierPerformancePage({ searchParams }: Supplier
         period,
         limit: 500,
       }),
-      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc) => loc.name) : Promise.resolve(null),
+      lockedLocationId ? trpc.location.getById.query({ id: lockedLocationId }).then((loc: { name: string }) => loc.name) : Promise.resolve(null),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -42,7 +42,7 @@ export default async function SupplierPerformancePage({ searchParams }: Supplier
   }
 
   const rows: SupplierPerformanceRow[] = data.suppliers
-    .map((s) => ({
+    .map((s: (typeof data.suppliers)[number]) => ({
       name: s.supplier_name,
       totalOrders: s.total_orders,
       completedOrders: s.completed_orders,

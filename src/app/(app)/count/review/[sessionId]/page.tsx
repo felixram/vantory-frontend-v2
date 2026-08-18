@@ -51,10 +51,12 @@ export default async function CountReviewDetailPage({ params }: CountReviewDetai
   // nor the product's defaultUnit have a value). Normalize to a single
   // display string here rather than leaking that union into the client
   // component's props.
-  const entries: CountReviewEntry[] = data.entries.map((entry) => ({
-    ...entry,
-    unit: Array.isArray(entry.unit) ? (entry.unit[0] ?? "each") : entry.unit,
-  }));
+  const entries: CountReviewEntry[] = data.entries.map(
+    (entry: (typeof data.entries)[number]) => ({
+      ...entry,
+      unit: Array.isArray(entry.unit) ? (entry.unit[0] ?? "each") : entry.unit,
+    })
+  );
 
   return <CountReviewDetailClient session={data.session} entries={entries} />;
 }
