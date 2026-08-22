@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The real check — `next build`'s type-check catches errors a plain
+      # `tsc --noEmit` misses entirely (confirmed the hard way: every one of
+      # this session's Railway build failures passed tsc clean). No secrets
+      # needed: confirmed locally that the build succeeds with zero Clerk
+      # env vars set. NEXT_PUBLIC_* values below are safe to keep as plain
+      # (non-secret) vars — they're compiled into the public JS bundle by
+      # design, not confidential.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://vantory-v2-api-production.up.railway.app/trpc
+          NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+          NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
+          NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: /
+          NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: /
