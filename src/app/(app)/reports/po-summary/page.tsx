@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
-import { ClipboardList, DollarSign } from "lucide-react";
+import { ClipboardList, DollarSign, ShieldAlert } from "lucide-react";
 import { createServerTrpc } from "@/lib/trpc-server";
 import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { DetailBackButton } from "@/components/ui/detail-back-button";
@@ -21,6 +21,27 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
   const effectiveLocationId = lockedLocationId ?? location;
 
   const trpc = createServerTrpc();
+
+  let currentUser;
+  try {
+    currentUser = await trpc.auth.current.query();
+  } catch (error) {
+    if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
+      redirect("/sign-in");
+    }
+    throw error;
+  }
+
+  // purchaseOrderSummary is strictAdminProcedure server-side (ADMIN only) —
+  // tenant-wide order value MANAGER shouldn't see.
+  if (currentUser.role !== "ADMIN") {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <ShieldAlert className="h-10 w-10 text-zinc-700" />
+        <p className="text-sm text-zinc-400">You don&apos;t have permission to access this page.</p>
+      </div>
+    );
+  }
 
   let data;
   let lockedLocationName: string | null = null;

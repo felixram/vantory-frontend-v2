@@ -49,11 +49,12 @@ export interface DashboardData {
 }
 
 export function useDashboard() {
-  const { user, isAuthenticated, isElevated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const { selectedLocationId, isReady: locationReady } = useSelectedLocation();
 
   const { data, isLoading, isFetching } = trpc.report.dashboardData.useQuery(
-    { includeValuation: isElevated, location_id: selectedLocationId ?? undefined },
+    { includeValuation: isAdmin, location_id: selectedLocationId ?? undefined },
     {
       enabled: isAuthenticated && locationReady,
       refetchOnWindowFocus: false,
@@ -66,6 +67,6 @@ export function useDashboard() {
     data: data as DashboardData | undefined,
     isLoading,
     isRefetching: isFetching && !isLoading,
-    isAdmin: user?.role === "ADMIN",
+    isAdmin,
   };
 }

@@ -197,6 +197,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout, isElevated } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const allowNavigation = useNavigationGuard();
   const { selectedLocationId } = useSelectedLocation();
 
@@ -213,15 +214,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     }
   );
 
+  // Reports surfaces tenant-wide financial figures (stock value, PO totals,
+  // supplier performance) restricted to ADMIN only (strictAdminProcedure)
+  // — unlike Tax Rates/Users below it, which stay visible to MANAGER.
   const navLinks: NavLink[] = isElevated
     ? baseNavLinks.flatMap((link) => {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
-        if (link.href === "/reports") return [link, taxRatesLink, usersLink];
+        if (link.href === "/reports") return isAdmin ? [link, taxRatesLink, usersLink] : [taxRatesLink, usersLink];
         return [link];
       })
-    : baseNavLinks;
+    : baseNavLinks.filter((link) => link.href !== "/reports");
 
   // Segment-boundary match, not a plain prefix check — "/stock-movements"
   // must not also light up the "/stock" link just because the strings

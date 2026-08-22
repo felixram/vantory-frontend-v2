@@ -1,4 +1,4 @@
-import { AlertTriangle, Trophy, Gem, BarChart3, ClipboardList } from "lucide-react";
+import { AlertTriangle, Trophy, Gem, BarChart3, ClipboardList, ShieldAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { createServerTrpc } from "@/lib/trpc-server";
@@ -6,15 +6,13 @@ import { getSelectedLocationId } from "@/lib/selectedLocation";
 import { ReportCard } from "@/components/reports/ReportCard";
 import { formatCurrency } from "@/lib/dashboardHelpers";
 
-const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
-
 /**
  * Slim index of the reports actually worth a dedicated page. Low Stock
  * already lives under Stock (/stock/low-stock) — linked here rather than
- * duplicated. Inventory Valuation is adminProcedure server-side — but that
- * middleware actually checks hasElevatedRole (ADMIN or MANAGER), not
- * strictly ADMIN despite the name — so this gates on the same elevated set,
- * not a literal role === "ADMIN" check.
+ * duplicated. Reports as a whole are ADMIN-only (strictAdminProcedure
+ * server-side, not the misleadingly-named adminProcedure which actually
+ * means "elevated" — ADMIN or MANAGER) — surfaces tenant-wide financial
+ * figures MANAGER shouldn't see.
  */
 // No searchParams/dynamic route segment on this page to implicitly signal
 // per-request rendering, so Next tries to statically prerender it and fails
@@ -26,14 +24,29 @@ export default async function ReportsPage() {
   const lockedLocationId = await getSelectedLocationId();
 
   let currentUser;
+  try {
+    currentUser = await trpc.auth.current.query();
+  } catch (error) {
+    if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
+      redirect("/sign-in");
+    }
+    throw error;
+  }
+
+  if (currentUser.role !== "ADMIN") {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <ShieldAlert className="h-10 w-10 text-zinc-700" />
+        <p className="text-sm text-zinc-400">You don&apos;t have permission to access this page.</p>
+      </div>
+    );
+  }
+
   let lowStock;
   let supplierPerf;
   let poSummary;
   let valuation: { total_value: number } | null = null;
   try {
-    currentUser = await trpc.auth.current.query();
-    const isElevated = ELEVATED_ROLES.has(currentUser.role);
-
     [lowStock, supplierPerf, poSummary, valuation] = await Promise.all([
       trpc.report.lowStockReport.query({ location_id: lockedLocationId ?? undefined, limit: 1 }),
       trpc.report.supplierPerformance.query({ location_id: lockedLocationId ?? undefined, period: "month", limit: 500 }),
@@ -41,9 +54,7 @@ export default async function ReportsPage() {
       // true independent count — limit: 500 here matches supplierPerf's
       // same pragmatic "large enough to be the real total" approach above.
       trpc.report.purchaseOrderSummary.query({ location_id: lockedLocationId ?? undefined, limit: 500 }),
-      isElevated
-        ? trpc.report.inventoryValuation.query({ location_id: lockedLocationId ?? undefined })
-        : Promise.resolve(null),
+      trpc.report.inventoryValuation.query({ location_id: lockedLocationId ?? undefined }),
     ]);
   } catch (error) {
     if (error instanceof TRPCClientError && error.data?.code === "UNAUTHORIZED") {
@@ -52,7 +63,6 @@ export default async function ReportsPage() {
     throw error;
   }
 
-  const isElevated = ELEVATED_ROLES.has(currentUser.role);
   const supplierCount = supplierPerf.suppliers.length;
   const avgCompletionRate =
     supplierCount > 0
@@ -75,7 +85,7 @@ export default async function ReportsPage() {
         </div>
       </div>
 
-      <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${isElevated ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <ReportCard
           href="/stock/low-stock"
           title="Low Stock Alert"
@@ -106,7 +116,7 @@ export default async function ReportsPage() {
           valueClassName="text-white"
         />
 
-        {isElevated && valuation && (
+        {valuation && (
           <ReportCard
             href="/reports/inventory-valuation"
             title="Inventory Valuation"

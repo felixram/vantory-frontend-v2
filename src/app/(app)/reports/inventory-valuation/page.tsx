@@ -9,18 +9,15 @@ import { ValuationBreakdownTable, type ValuationBreakdownRow } from "@/component
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { formatCurrency } from "@/lib/dashboardHelpers";
 
-const ELEVATED_ROLES = new Set(["ADMIN", "MANAGER"]);
-
 interface InventoryValuationPageProps {
   searchParams: Promise<{ location?: string; category?: string }>;
 }
 
 /**
- * inventoryValuation is adminProcedure server-side — but in this codebase
- * that middleware actually checks hasElevatedRole (ADMIN or MANAGER), not
- * strictly ADMIN, despite the name. Gate on the same set here rather than
- * a literal role === "ADMIN" check, which would wrongly 403 a MANAGER the
- * backend is happy to serve.
+ * inventoryValuation is strictAdminProcedure server-side (ADMIN only, not
+ * the misleadingly-named adminProcedure which actually means "elevated" —
+ * ADMIN or MANAGER) — this is tenant-wide financial data MANAGER shouldn't
+ * see, so gate on a literal role === "ADMIN" check here to match.
  *
  * Shows all three breakdown dimensions (location/category/product) as tabs
  * instead of v1's single filter-driven "drill" view that hid two of the
@@ -45,7 +42,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
     throw error;
   }
 
-  if (!ELEVATED_ROLES.has(currentUser.role)) {
+  if (currentUser.role !== "ADMIN") {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <ShieldAlert className="h-10 w-10 text-zinc-700" />
