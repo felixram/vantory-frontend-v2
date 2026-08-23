@@ -17,6 +17,18 @@ jobs:
           node-version: 24
           cache: npm
 
+      # v2 depends on server-v2 (a public repo) as a git-based devDependency
+      # for its AppRouter type. npm's lockfile always records that as an
+      # ssh:// URL regardless of how it was declared — a quirk of npm's own
+      # hosted-git-info bookkeeping, not something package.json syntax can
+      # override. The runner has no SSH key, so rewrite ssh -> https at the
+      # git level before npm ci actually fetches it; a public repo needs no
+      # auth over https either way.
+      - name: Use HTTPS for git dependencies (no SSH key on this runner)
+        run: |
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+
       - run: npm ci
 
       # The real check — `next build`'s type-check catches errors a plain
