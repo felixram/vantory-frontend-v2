@@ -26,8 +26,8 @@ jobs:
       # auth over https either way.
       - name: Use HTTPS for git dependencies (no SSH key on this runner)
         run: |
-          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global --add url."https://github.com/".insteadOf "ssh://git@github.com/"
+          git config --global --add url."https://github.com/".insteadOf "git@github.com:"
 
       - run: npm ci
 
