@@ -32,11 +32,19 @@ export const trpcClient = trpc.createClient({
         // fired before that (rare, very early paint) go out unauthenticated
         // and the backend correctly treats them as such.
         const token = await window.Clerk?.session?.getToken();
+        // Owner-console pages (src/app/owner-console) are the only callers
+        // that ever populate this — a separate, Clerk-independent auth
+        // mechanism (see server-v2's utils/ownerAuth.ts), so it's harmless
+        // to always check for it here rather than standing up a second
+        // trpc client just for that one route.
+        const ownerToken =
+          typeof window !== "undefined" ? window.localStorage.getItem("vantory_owner_token") : null;
         return fetch(url, {
           ...options,
           headers: {
             ...options?.headers,
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(ownerToken ? { "x-owner-token": ownerToken } : {}),
           },
         });
       },
