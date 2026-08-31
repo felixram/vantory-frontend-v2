@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Coins } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { Combobox } from "@/components/products/Combobox";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
+
+const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((c) => ({ id: c.code, name: `${c.code} — ${c.name}` }));
 
 interface OrgSettingsFormProps {
   initialDefaultCurrency: string;
@@ -40,18 +43,13 @@ export function OrgSettingsForm({ initialDefaultCurrency }: OrgSettingsFormProps
         existing amounts.
       </p>
 
-      <select
+      <Combobox
         value={defaultCurrency}
-        onChange={(e) => setDefaultCurrency(e.target.value)}
+        options={CURRENCY_OPTIONS}
+        onChange={setDefaultCurrency}
+        placeholder="Select currency"
         disabled={updateMutation.isPending}
-        className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 text-sm text-zinc-200 outline-none transition-colors focus:border-cyan-500 disabled:opacity-50"
-      >
-        {SUPPORTED_CURRENCIES.map((c) => (
-          <option key={c.code} value={c.code}>
-            {c.code} — {c.name}
-          </option>
-        ))}
-      </select>
+      />
 
       <div className="mt-4">
         <button

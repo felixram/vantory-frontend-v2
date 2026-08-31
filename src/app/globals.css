@@ -12,6 +12,10 @@
 
 html {
   scroll-behavior: smooth;
+  /* The app is dark-only — tell the UA so native controls (select popups,
+     number-input spinners, scrollbars, date pickers) render dark chrome
+     instead of the default light styling that clashes with the theme. */
+  color-scheme: dark;
 }
 
 body {
