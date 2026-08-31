@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Gauge } from "lucide-react";
+import { LogOut, Gauge, AlertTriangle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,31 @@ const EVENT_LABEL: Record<string, string> = {
   EMAIL_SENT: "Emails sent",
   FILE_STORAGE: "File storage",
 };
+
+// The AI-reliability panel below reports these separately — keep them out
+// of the raw token/email/storage usage list.
+const RELIABILITY_EVENT_TYPES = new Set([
+  "AI_INVOICE_EXTRACTION_OK",
+  "AI_INVOICE_EXTRACTION_FAILED",
+]);
+
+const ERROR_TYPE_LABEL: Record<string, string> = {
+  RATE_LIMIT: "Rate limited",
+  UNAVAILABLE: "Unavailable",
+  EMPTY_RESPONSE: "Empty response",
+  PARSE_ERROR: "Parse error",
+  OTHER: "Other",
+};
+
+function failureRateColor(rate: number): string {
+  if (rate >= 0.1) return "text-red-400";
+  if (rate >= 0.02) return "text-amber-400";
+  return "text-emerald-400";
+}
+
+function formatPct(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
+}
 
 function formatQuantity(eventType: string, quantity: number): string {
   if (eventType === "FILE_STORAGE") {
@@ -52,6 +77,12 @@ export default function OwnerConsolePage() {
     { enabled: hasToken === true, retry: false }
   );
 
+  const { data: reliability, isLoading: reliabilityLoading } =
+    trpc.owner.aiReliability.useQuery(
+      { days },
+      { enabled: hasToken === true, retry: false }
+    );
+
   useEffect(() => {
     if (isError && (error.data?.code === "FORBIDDEN" || error.data?.code === "UNAUTHORIZED")) {
       window.localStorage.removeItem("vantory_owner_token");
@@ -63,6 +94,8 @@ export default function OwnerConsolePage() {
     if (!data) return [];
     const map = new Map<string, { tenantId: string; tenantName: string; rows: typeof data.rows }>();
     for (const row of data.rows) {
+      // Reported in the AI-reliability panel instead.
+      if (RELIABILITY_EVENT_TYPES.has(row.eventType)) continue;
       const existing = map.get(row.tenantId);
       if (existing) {
         existing.rows.push(row);
@@ -115,6 +148,75 @@ export default function OwnerConsolePage() {
               Last {d}d
             </button>
           ))}
+        </div>
+
+        {/* AI extraction reliability */}
+        <div className="mb-8">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+            <AlertTriangle className="h-4 w-4 text-cyan-400" />
+            AI extraction reliability
+          </h2>
+
+          {reliabilityLoading && <p className="text-sm text-zinc-500">Loading…</p>}
+
+          {reliability && (
+            <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/30">
+              <div className="flex flex-wrap items-end gap-x-10 gap-y-3 border-b border-zinc-800/60 px-5 py-4">
+                <div>
+                  <p className="text-xs text-zinc-500">Failure rate</p>
+                  <p className={cn("text-2xl font-semibold tabular-nums", failureRateColor(reliability.overall.failureRate))}>
+                    {formatPct(reliability.overall.failureRate)}
+                  </p>
+                </div>
+                <div className="text-sm text-zinc-400 tabular-nums">
+                  <span className="text-emerald-400">{reliability.overall.ok.toLocaleString()}</span> ok
+                  <span className="mx-1.5 text-zinc-600">/</span>
+                  <span className="text-red-400">{reliability.overall.failed.toLocaleString()}</span> failed
+                  <span className="ml-1 text-zinc-600">in last {reliability.days}d</span>
+                </div>
+                <div className="text-sm text-zinc-400 tabular-nums">
+                  <span className={reliability.overall.currentlyFailed > 0 ? "text-amber-400" : "text-zinc-300"}>
+                    {reliability.overall.currentlyFailed}
+                  </span>{" "}
+                  invoice{reliability.overall.currentlyFailed === 1 ? "" : "s"} currently failed
+                </div>
+              </div>
+
+              {reliability.byTenant.length === 0 ? (
+                <p className="px-5 py-3 text-sm text-zinc-500">No extraction activity in this window.</p>
+              ) : (
+                <div className="divide-y divide-zinc-800/60">
+                  {reliability.byTenant.map((t) => {
+                    const chips = Object.entries(t.errorBreakdown).filter(([, n]) => n > 0);
+                    return (
+                      <div key={t.tenantId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-3 text-sm">
+                        <span className="text-zinc-300">{t.tenantName}</span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 tabular-nums">
+                          {chips.map(([type, n]) => (
+                            <span
+                              key={type}
+                              className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-xs text-red-300"
+                            >
+                              {ERROR_TYPE_LABEL[type] ?? type} {n}
+                            </span>
+                          ))}
+                          {t.currentlyFailed > 0 && (
+                            <span className="text-xs text-amber-400">{t.currentlyFailed} stuck</span>
+                          )}
+                          <span className="text-zinc-500">
+                            {t.ok.toLocaleString()} ok / {t.failed.toLocaleString()} failed
+                          </span>
+                          <span className={cn("w-14 text-right font-medium", failureRateColor(t.failureRate))}>
+                            {formatPct(t.failureRate)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {isLoading && <p className="text-sm text-zinc-500">Loading…</p>}

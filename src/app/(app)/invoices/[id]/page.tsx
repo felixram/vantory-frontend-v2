@@ -9,6 +9,7 @@ import { InvoiceDocumentSection } from "@/components/invoices/InvoiceDocumentSec
 import { InvoiceItemsTable } from "@/components/invoices/InvoiceItemsTable";
 import { InvoiceMatchEditor } from "@/components/invoices/InvoiceMatchEditor";
 import { InvoiceActions } from "@/components/invoices/InvoiceActions";
+import { InvoiceManualEntryForm } from "@/components/invoices/InvoiceManualEntryForm";
 import { DuplicateInvoiceWarning } from "@/components/invoices/DuplicateInvoiceWarning";
 import { InvoiceStatusPoller } from "@/components/invoices/InvoiceStatusPoller";
 import { INVOICE_REVIEW_STATES } from "@/lib/constants/invoiceStatus";
@@ -205,16 +206,29 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
           </div>
         )}
 
-        {/* Error card for FAILED status */}
-        {invoice.status === "FAILED" && invoice.processing_error && (
-          <div className="mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
-              <div>
-                <h3 className="text-sm font-medium text-red-400">Processing Error</h3>
-                <p className="mt-1 text-sm text-zinc-400">{invoice.processing_error}</p>
+        {/* FAILED status — error detail + manual-entry fallback */}
+        {invoice.status === "FAILED" && (
+          <div className="mt-6 space-y-4">
+            {invoice.processing_error && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+                  <div>
+                    <h3 className="text-sm font-medium text-red-400">Processing Error</h3>
+                    <p className="mt-1 text-sm text-zinc-400">{invoice.processing_error}</p>
+                    {invoice.retry_count > 0 && (
+                      <p className="mt-2 text-xs text-zinc-500">
+                        Retried {invoice.retry_count} time{invoice.retry_count === 1 ? "" : "s"}.
+                        {invoice.retry_count >= 3 && " Extraction isn't succeeding — enter the invoice manually below."}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+            {isElevated && (
+              <InvoiceManualEntryForm invoiceId={invoice.id} defaultOpen={invoice.retry_count >= 3} />
+            )}
           </div>
         )}
       </div>
