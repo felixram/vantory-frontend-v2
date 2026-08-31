@@ -59,12 +59,13 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
         <PurchaseOrderDestinationCard purchaseOrder={po} />
 
         <div className="space-y-3">
-          <PurchaseOrderTotalsSummary subtotal={po.subtotal} tax={po.totalTax} total={po.total} />
+          <PurchaseOrderTotalsSummary subtotal={po.subtotal} tax={po.totalTax} total={po.total} currency={po.currency} />
           <SupplierOrderThresholds
             subtotal={po.subtotal}
             minimumOrderAmount={po.supplier?.minimum_order_amount ?? null}
             freeShippingMinimum={po.supplier?.free_shipping_minimum ?? null}
             shippingFee={po.supplier?.shipping_fee ?? null}
+            currency={po.currency}
           />
         </div>
       </div>
@@ -74,6 +75,7 @@ export default async function PurchaseOrderDetailPage({ params }: PurchaseOrderD
         <PurchaseOrderItemsTable
           purchaseOrderId={po.id}
           items={po.purchaseOrderItems}
+          currency={po.currency}
           canEdit={canEditItems}
           supplierId={po.supplier_id}
           locationId={po.destination_location_id}

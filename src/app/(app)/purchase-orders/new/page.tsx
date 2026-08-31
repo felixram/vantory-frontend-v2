@@ -12,6 +12,7 @@ import { SupplierOrderThresholds } from "@/components/purchase-orders/SupplierOr
 import { useSuppliers } from "@/hooks/useSuppliers";
 import { useLocations } from "@/hooks/useLocations";
 import { useCreatePurchaseOrder } from "@/hooks/useCreatePurchaseOrder";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function CreatePurchaseOrderPage() {
   const router = useRouter();
@@ -36,6 +37,9 @@ export default function CreatePurchaseOrderPage() {
     handleSubmit,
   } = useCreatePurchaseOrder();
   const selectedSupplier = suppliers.find((s) => s.id === supplierId);
+  const { user } = useAuth();
+  // Preview currency for this not-yet-created PO: the picked supplier's, else the org default.
+  const currency = selectedSupplier?.currency ?? user?.default_currency ?? "USD";
 
   return (
     <div className="min-h-screen space-y-6 p-6 lg:p-8 animate-in fade-in duration-300">
@@ -100,6 +104,7 @@ export default function CreatePurchaseOrderPage() {
           onChangeQty={updateItemQty}
           onChangeUnitPrice={updateItemUnitPrice}
           onRemove={removeItem}
+          currency={currency}
           disabled={isSubmitting}
         />
       </div>
@@ -111,10 +116,11 @@ export default function CreatePurchaseOrderPage() {
             minimumOrderAmount={selectedSupplier.minimum_order_amount}
             freeShippingMinimum={selectedSupplier.free_shipping_minimum}
             shippingFee={selectedSupplier.shipping_fee}
+            currency={currency}
           />
         )}
         <div className="w-full max-w-xs md:ml-auto">
-          <PurchaseOrderTotalsSummary subtotal={subtotal} total={subtotal} />
+          <PurchaseOrderTotalsSummary subtotal={subtotal} total={subtotal} currency={currency} />
         </div>
       </div>
 

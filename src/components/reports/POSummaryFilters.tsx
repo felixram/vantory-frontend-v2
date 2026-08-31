@@ -25,33 +25,53 @@ interface POSummaryFiltersProps {
   status: string;
   supplier: string;
   location: string;
+  currency: string;
+  availableCurrencies: string[];
   lockedLocationName?: string | null;
 }
 
-export function POSummaryFilters({ status, supplier, location, lockedLocationName }: POSummaryFiltersProps) {
+export function POSummaryFilters({
+  status,
+  supplier,
+  location,
+  currency,
+  availableCurrencies,
+  lockedLocationName,
+}: POSummaryFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { isElevated } = useAuth();
   const { locations } = useLocations();
   const { suppliers } = useSuppliers();
 
-  function updateParams(next: { status?: string; supplier?: string; location?: string }) {
+  function updateParams(next: { status?: string; supplier?: string; location?: string; currency?: string }) {
     const params = new URLSearchParams({
       ...(status && { status }),
       ...(supplier && { supplier }),
       ...(location && { location }),
+      ...(currency && { currency }),
       ...next,
     });
-    for (const key of ["status", "supplier", "location"]) {
+    for (const key of ["status", "supplier", "location", "currency"]) {
       if (!params.get(key)) params.delete(key);
     }
     router.replace(`${pathname}?${params.toString()}`);
   }
 
+  const currencyOptions = availableCurrencies.map((c) => ({ id: c, name: c }));
+
   return (
     <div className="flex flex-wrap items-center gap-3">
       <FilterSelect label="Statuses" value={status} options={STATUS_OPTIONS} onChange={(id) => updateParams({ status: id })} />
       <FilterSelect label="Suppliers" value={supplier} options={suppliers} onChange={(id) => updateParams({ supplier: id })} />
+      {availableCurrencies.length > 1 && (
+        <FilterSelect
+          label="Currency"
+          value={currency}
+          options={currencyOptions}
+          onChange={(id) => updateParams({ currency: id })}
+        />
+      )}
 
       {isElevated &&
         (lockedLocationName ? (

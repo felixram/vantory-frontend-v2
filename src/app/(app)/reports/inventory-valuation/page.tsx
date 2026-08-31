@@ -113,7 +113,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
             <Wallet className="h-3.5 w-3.5 text-emerald-400" />
             Total Value
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-emerald-400">{formatCurrency(data.total_value)}</p>
+          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-emerald-400">{formatCurrency(data.total_value, data.currency)}</p>
         </div>
         <div className="relative overflow-hidden rounded-2xl border border-zinc-800/60 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-900/80 p-5">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
@@ -127,7 +127,7 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
             <PieChart className="h-3.5 w-3.5 text-zinc-400" />
             Average Value
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-white">{formatCurrency(avgValue)}</p>
+          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-white">{formatCurrency(avgValue, data.currency)}</p>
         </div>
       </div>
 
@@ -141,13 +141,13 @@ export default async function InventoryValuationPage({ searchParams }: Inventory
         </TabsList>
 
         <TabsContent value="location" className="pt-6">
-          <ValuationBreakdownTable rows={byLocation} nameHeader="Location" />
+          <ValuationBreakdownTable rows={byLocation} nameHeader="Location" currency={data.currency} />
         </TabsContent>
         <TabsContent value="category" className="pt-6">
-          <ValuationBreakdownTable rows={byCategory} nameHeader="Category" />
+          <ValuationBreakdownTable rows={byCategory} nameHeader="Category" currency={data.currency} />
         </TabsContent>
         <TabsContent value="product" className="pt-6">
-          <ValuationBreakdownTable rows={byProduct} nameHeader="Product" />
+          <ValuationBreakdownTable rows={byProduct} nameHeader="Product" currency={data.currency} />
         </TabsContent>
       </Tabs>
     </div>

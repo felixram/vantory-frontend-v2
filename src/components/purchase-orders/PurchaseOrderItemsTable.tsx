@@ -8,10 +8,13 @@ import { trpc } from "@/lib/trpc";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { ProductPicker, type ProductPickerItem } from "./ProductPicker";
 import type { PurchaseOrderItem } from "@/types/purchaseOrder";
+import { formatMoney } from "@/lib/formatMoney";
 
 interface PurchaseOrderItemsTableProps {
   purchaseOrderId: string;
   items: PurchaseOrderItem[];
+  /** ISO 4217 code this PO is placed in (null = tenant default / USD). */
+  currency: string | null;
   /** `allowedActions.includes("edit_items")` — gates edit/remove/add affordances. Viewing is always allowed. */
   canEdit: boolean;
   /** The PO's supplier — scopes the "Add Item" picker to that supplier's catalog. */
@@ -38,8 +41,9 @@ type PendingAction =
  * for all three consistently since every change here writes (or is eligible
  * to write) a PurchaseOrderAudit row.
  */
-export function PurchaseOrderItemsTable({ purchaseOrderId, items, canEdit, supplierId, locationId }: PurchaseOrderItemsTableProps) {
+export function PurchaseOrderItemsTable({ purchaseOrderId, items, currency, canEdit, supplierId, locationId }: PurchaseOrderItemsTableProps) {
   const router = useRouter();
+  const formatCurrency = (value: number) => formatMoney(value, currency);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftEdit>({ qty: "", unit: "", unit_price: "" });
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -341,13 +345,4 @@ function buildAvailableUnits(item: PurchaseOrderItem): string[] {
   const names = conversions.map((c) => c.unit_name);
   if (item.unit && !names.includes(item.unit)) names.push(item.unit);
   return names;
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

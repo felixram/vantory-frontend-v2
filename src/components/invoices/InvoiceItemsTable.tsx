@@ -7,6 +7,7 @@ import { Package, AlertTriangle, PackageX, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { lineTotalWithDiscount } from "@/lib/discountMath";
+import { formatMoney } from "@/lib/formatMoney";
 import { INVOICE_STATUS } from "@/lib/constants/invoiceStatus";
 import { DiscrepancyBadge } from "./DiscrepancyBadge";
 import { InvoiceProductPicker } from "./InvoiceProductPicker";
@@ -46,6 +47,8 @@ interface InvoiceItem {
 
 interface InvoiceItemsTableProps {
   items: InvoiceItem[];
+  /** ISO 4217 code for this invoice (null = tenant default / USD). */
+  currency?: string | null;
   // Invoice-level tax data for the totals summary
   invoiceSubtotal?: number | null;
   invoiceTaxAmount?: number | null;
@@ -63,7 +66,7 @@ interface InvoiceItemsTableProps {
 // specific to this one table, not worth a theme-level custom utility.
 const GRID_COLS = "grid-cols-[6fr_2fr_2fr_2fr] sm:grid-cols-[4.4fr_4.3fr_1fr_1fr_1fr_3.3fr]";
 
-function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean }) {
+function ItemRow({ item, isEditable, currency }: { item: InvoiceItem; isEditable: boolean; currency?: string | null }) {
   const router = useRouter();
   const resolvedProduct = item.confirmedProduct || item.matchedProduct;
   const resolvedProductId = item.confirmed_product_id || item.matched_product_id || "";
@@ -310,7 +313,7 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
             />
           ) : (
             <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>
-              ${Number(unitPrice).toFixed(2)}
+              {formatMoney(Number(unitPrice), currency)}
             </span>
           )}
         </div>
@@ -318,7 +321,7 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
         {/* Total */}
         <div className="flex items-center justify-end pl-2">
           <span className={cn("font-mono text-sm", item.is_out_of_stock ? "text-zinc-600 line-through" : "text-zinc-300")}>
-            ${lineTotal.toFixed(2)}
+            {formatMoney(lineTotal, currency)}
           </span>
         </div>
 
@@ -343,7 +346,7 @@ function ItemRow({ item, isEditable }: { item: InvoiceItem; isEditable: boolean 
   );
 }
 
-export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, invoiceTotal, isEditable = false, status }: InvoiceItemsTableProps) {
+export function InvoiceItemsTable({ items, currency, invoiceSubtotal, invoiceTaxAmount, invoiceTotal, isEditable = false, status }: InvoiceItemsTableProps) {
   if (!items || items.length === 0) {
     if (status && PROCESSING_STATES.includes(status)) {
       return (
@@ -379,8 +382,8 @@ export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, in
     return sum + (item.confirmed_tax_amount ?? item.extracted_tax_amount ?? 0);
   }, 0);
 
-  const displayTaxAmount = (invoiceTaxAmount ?? computedTaxAmount).toFixed(2);
-  const displayTotal = (invoiceTotal ?? parseFloat(computedSubtotal) + parseFloat(displayTaxAmount)).toFixed(2);
+  const displayTaxAmountNum = invoiceTaxAmount ?? computedTaxAmount;
+  const displayTotalNum = invoiceTotal ?? parseFloat(computedSubtotal) + displayTaxAmountNum;
 
   // Validation: compare line items sum vs extracted subtotal
   const subtotalMismatch = invoiceSubtotal != null && Math.abs(parseFloat(computedSubtotal) - invoiceSubtotal) > 0.01;
@@ -406,7 +409,7 @@ export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, in
 
       {/* Rows */}
       {items.map((item) => (
-        <ItemRow key={item.id} item={item} isEditable={isEditable} />
+        <ItemRow key={item.id} item={item} isEditable={isEditable} currency={currency} />
       ))}
 
       {/* Footer — Subtotal / Tax / Total */}
@@ -414,16 +417,16 @@ export function InvoiceItemsTable({ items, invoiceSubtotal, invoiceTaxAmount, in
         <div className="flex flex-col items-end gap-1.5">
           <div className="flex items-center gap-4">
             <span className="text-sm text-zinc-500">Subtotal</span>
-            <span className="font-mono text-sm text-zinc-300 w-24 text-right">${computedSubtotal}</span>
+            <span className="font-mono text-sm text-zinc-300 w-24 text-right">{formatMoney(parseFloat(computedSubtotal), currency)}</span>
           </div>
           <div className="flex items-center gap-4">
             <span className="text-sm text-zinc-500">Tax{taxableCount > 0 ? ` (${taxableCount} items)` : ""}</span>
-            <span className="font-mono text-sm text-zinc-300 w-24 text-right">${displayTaxAmount}</span>
+            <span className="font-mono text-sm text-zinc-300 w-24 text-right">{formatMoney(displayTaxAmountNum, currency)}</span>
           </div>
           <div className="w-40 border-t border-zinc-700/50 my-0.5" />
           <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-zinc-400">Total</span>
-            <span className="font-mono text-base font-semibold text-white w-24 text-right">${displayTotal}</span>
+            <span className="font-mono text-base font-semibold text-white w-24 text-right">{formatMoney(displayTotalNum, currency)}</span>
           </div>
           {subtotalMismatch && (
             <div className="flex items-center gap-1 mt-1">

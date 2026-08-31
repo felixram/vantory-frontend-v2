@@ -178,6 +178,7 @@ export default async function InvoiceDetailPage({ params }: InvoiceDetailPagePro
           </div>
           <InvoiceItemsTable
             items={invoice.items || []}
+            currency={invoice.currency}
             invoiceSubtotal={invoice.subtotal}
             invoiceTaxAmount={invoice.tax_amount}
             invoiceTotal={invoice.total}

@@ -13,6 +13,7 @@ import { FormField } from "@/components/products/FormField";
 import { Combobox } from "@/components/products/Combobox";
 import { useSupplierForm } from "@/hooks/useSupplierForm";
 import { cn } from "@/lib/utils";
+import { SUPPORTED_CURRENCIES } from "@/lib/currency";
 import type { Supplier } from "./SuppliersTable";
 
 const ORDER_METHOD_OPTIONS = [
@@ -23,6 +24,8 @@ const ORDER_METHOD_OPTIONS = [
   { id: "FAX", name: "Fax" },
   { id: "OTHER", name: "Other" },
 ];
+
+const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((c) => ({ id: c.code, name: `${c.code} — ${c.name}` }));
 
 interface SupplierFormDialogProps {
   open: boolean;
@@ -123,6 +126,17 @@ export function SupplierFormDialog({ open, onOpenChange, supplier }: SupplierFor
                 clearLabel="No preference"
               />
             </div>
+          </div>
+
+          <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]">
+            <label className="text-sm font-medium text-zinc-300">Currency</label>
+            <Combobox
+              value={form.watch("currency") || ""}
+              onChange={(id) => form.setValue("currency", id)}
+              options={CURRENCY_OPTIONS}
+              placeholder="Tenant default"
+              clearLabel="Tenant default"
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

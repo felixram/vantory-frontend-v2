@@ -9,7 +9,7 @@ import { POSummaryTable, type POSummaryRow } from "@/components/reports/POSummar
 import { formatCurrency } from "@/lib/dashboardHelpers";
 
 interface POSummaryPageProps {
-  searchParams: Promise<{ status?: string; supplier?: string; location?: string }>;
+  searchParams: Promise<{ status?: string; supplier?: string; location?: string; currency?: string }>;
 }
 
 export default async function POSummaryPage({ searchParams }: POSummaryPageProps) {
@@ -17,6 +17,7 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
   const status = params.status ?? "";
   const supplier = params.supplier ?? "";
   const location = params.location ?? "";
+  const currency = params.currency ?? "";
   const lockedLocationId = await getSelectedLocationId();
   const effectiveLocationId = lockedLocationId ?? location;
 
@@ -50,6 +51,7 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
       trpc.report.purchaseOrderSummary.query({
         status: status || undefined,
         supplier_id: supplier || undefined,
+        currency: currency || undefined,
         location_id: effectiveLocationId || undefined,
         limit: 500,
       }),
@@ -97,13 +99,27 @@ export default async function POSummaryPage({ searchParams }: POSummaryPageProps
             <DollarSign className="h-3.5 w-3.5 text-emerald-400" />
             Total Value
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-emerald-400">{formatCurrency(data.total_value)}</p>
+          <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-emerald-400">{formatCurrency(data.total_value, data.currency)}</p>
+          <p className="mt-1 text-xs text-zinc-500">Shown in {data.currency}</p>
         </div>
       </div>
 
-      <POSummaryFilters status={status} supplier={supplier} location={location} lockedLocationName={lockedLocationName} />
+      <POSummaryFilters
+        status={status}
+        supplier={supplier}
+        location={location}
+        currency={currency || data.currency}
+        availableCurrencies={data.available_currencies}
+        lockedLocationName={lockedLocationName}
+      />
 
-      <POSummaryTable rows={rows} />
+      {data.excluded_count > 0 && (
+        <p className="text-xs text-amber-400/80">
+          {data.excluded_count} order{data.excluded_count === 1 ? "" : "s"} in other currencies not shown.
+        </p>
+      )}
+
+      <POSummaryTable rows={rows} currency={data.currency} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ export interface Supplier {
   minimum_order_amount: number | null;
   free_shipping_minimum: number | null;
   shipping_fee: number | null;
+  currency: string | null;
 }
 
 export function useSuppliers() {
@@ -20,7 +21,7 @@ export function useSuppliers() {
     // numeric columns.
     {
       limit: 1000,
-      columns: ["id", "name", "minimum_order_amount", "free_shipping_minimum", "shipping_fee"],
+      columns: ["id", "name", "minimum_order_amount", "free_shipping_minimum", "shipping_fee", "currency"],
       sortByType: "asc",
     },
     {

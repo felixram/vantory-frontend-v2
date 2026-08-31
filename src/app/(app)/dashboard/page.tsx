@@ -97,7 +97,7 @@ export default function DashboardPage() {
             <KPICard
               index={3}
               title="Stock Value"
-              value={isAdmin && kpis.orderValue !== undefined ? formatCurrency(kpis.orderValue) : "—"}
+              value={isAdmin && kpis.orderValue !== undefined ? formatCurrency(kpis.orderValue, data?.currency) : "—"}
               icon={TrendingUp}
             />
           </>

@@ -11,7 +11,7 @@ export interface ValuationBreakdownRow {
 const HEAD_CELL = "overflow-hidden py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500";
 const CELL = "py-3";
 
-export function ValuationBreakdownTable({ rows, nameHeader }: { rows: ValuationBreakdownRow[]; nameHeader: string }) {
+export function ValuationBreakdownTable({ rows, nameHeader, currency }: { rows: ValuationBreakdownRow[]; nameHeader: string; currency?: string }) {
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 py-16 text-center">
@@ -45,7 +45,7 @@ export function ValuationBreakdownTable({ rows, nameHeader }: { rows: ValuationB
                   </span>
                 </td>
                 <td className={`px-3 text-xs text-zinc-400 ${CELL}`}>{row.countLabel}</td>
-                <td className={`px-3 font-mono text-xs font-medium tabular-nums text-emerald-400 ${CELL}`}>{formatCurrency(row.totalValue)}</td>
+                <td className={`px-3 font-mono text-xs font-medium tabular-nums text-emerald-400 ${CELL}`}>{formatCurrency(row.totalValue, currency)}</td>
                 <td className={`px-3 pr-5 ${CELL}`}>
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-full min-w-[60px] overflow-hidden rounded-full bg-zinc-800">

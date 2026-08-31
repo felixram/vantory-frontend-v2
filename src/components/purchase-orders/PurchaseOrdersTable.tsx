@@ -2,18 +2,10 @@ import { ClipboardList } from "lucide-react";
 import { PurchaseOrderStatusBadge } from "./PurchaseOrderStatusBadge";
 import { PurchaseOrderRowActions } from "./PurchaseOrderRowActions";
 import type { PurchaseOrderListItem } from "@/types/purchaseOrder";
+import { formatMoney } from "@/lib/formatMoney";
 
 const HEAD_CELL = "overflow-hidden py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500";
 const CELL = "py-3";
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
 
 function formatDate(value: string | Date) {
   return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -64,7 +56,7 @@ export function PurchaseOrdersTable({ purchaseOrders }: { purchaseOrders: Purcha
                   </span>
                 </td>
                 <td className={`px-3 tabular-nums text-zinc-400 ${CELL}`}>{po.itemsCount}</td>
-                <td className={`px-3 tabular-nums text-zinc-300 ${CELL}`}>{formatCurrency(po.total)}</td>
+                <td className={`px-3 tabular-nums text-zinc-300 ${CELL}`}>{formatMoney(po.total, po.currency)}</td>
                 <td className={`px-3 text-zinc-400 ${CELL}`}>{formatDate(po.createdAt)}</td>
                 <td className="py-2 pl-3 pr-3 sm:pr-5">
                   <PurchaseOrderRowActions purchaseOrder={po} />

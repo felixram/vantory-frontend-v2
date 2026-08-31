@@ -1,11 +1,14 @@
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/formatMoney";
 
 interface SupplierOrderThresholdsProps {
   subtotal: number;
   minimumOrderAmount: number | null;
   freeShippingMinimum: number | null;
   shippingFee: number | null;
+  /** ISO 4217 code (null = tenant default / USD). */
+  currency?: string | null;
   className?: string;
 }
 
@@ -20,9 +23,11 @@ export function SupplierOrderThresholds({
   minimumOrderAmount,
   freeShippingMinimum,
   shippingFee,
+  currency,
   className,
 }: SupplierOrderThresholdsProps) {
   if (minimumOrderAmount == null && freeShippingMinimum == null) return null;
+  const formatCurrency = (value: number) => formatMoney(value, currency);
 
   return (
     <div className={cn("space-y-1.5 text-xs", className)}>
@@ -57,13 +62,4 @@ function ThresholdLine({ met, metLabel, gapLabel }: { met: boolean; metLabel: st
       <span>{met ? metLabel : gapLabel}</span>
     </div>
   );
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

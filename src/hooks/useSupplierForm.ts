@@ -21,6 +21,7 @@ const supplierSchema = z.object({
   shipping_fee: z.number().optional(),
   supplier_type: z.enum(["PRIMARY", "SECONDARY"]),
   preferred_order_method: z.string().optional(),
+  currency: z.string().optional(),
   notes: z.string().trim().optional(),
 });
 
@@ -38,6 +39,7 @@ const emptyValues: SupplierFormData = {
   shipping_fee: undefined,
   supplier_type: "PRIMARY",
   preferred_order_method: "",
+  currency: "",
   notes: "",
 };
 
@@ -54,6 +56,7 @@ function valuesFromSupplier(supplier: Supplier): SupplierFormData {
     shipping_fee: supplier.shipping_fee ?? undefined,
     supplier_type: (supplier.supplier_type as "PRIMARY" | "SECONDARY") ?? "PRIMARY",
     preferred_order_method: supplier.preferred_order_method ?? "",
+    currency: supplier.currency ?? "",
     notes: supplier.notes ?? "",
   };
 }
@@ -139,6 +142,7 @@ export function useSupplierForm(supplier: Supplier | undefined, onSaved?: () => 
         | "FAX"
         | "OTHER"
         | undefined,
+      currency: data.currency || "",
       notes: data.notes?.trim() || undefined,
     };
 

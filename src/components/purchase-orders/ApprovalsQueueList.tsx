@@ -7,15 +7,7 @@ import { PurchaseOrderStatusBadge } from "./PurchaseOrderStatusBadge";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { usePurchaseOrderActions } from "@/hooks/usePurchaseOrderActions";
 import type { PurchaseOrderListItem } from "@/types/purchaseOrder";
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
+import { formatMoney } from "@/lib/formatMoney";
 
 function formatDate(value: string | Date) {
   return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -63,7 +55,7 @@ function ApprovalCard({ purchaseOrder: po }: { purchaseOrder: PurchaseOrderListI
               Items: <span className="tabular-nums text-zinc-300">{po.itemsCount}</span>
             </span>
             <span>
-              Total: <span className="tabular-nums text-zinc-300">{formatCurrency(po.total)}</span>
+              Total: <span className="tabular-nums text-zinc-300">{formatMoney(po.total, po.currency)}</span>
             </span>
             <span>
               Created: <span className="text-zinc-300">{formatDate(po.createdAt)}</span>

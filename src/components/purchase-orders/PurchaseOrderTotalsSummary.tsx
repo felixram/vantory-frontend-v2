@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/formatMoney";
 
 interface PurchaseOrderTotalsSummaryProps {
   subtotal: number;
@@ -6,6 +7,8 @@ interface PurchaseOrderTotalsSummaryProps {
   tax?: number | null;
   taxLabel?: string;
   total: number;
+  /** ISO 4217 code (null = tenant default / USD). */
+  currency?: string | null;
   className?: string;
 }
 
@@ -14,19 +17,30 @@ export function PurchaseOrderTotalsSummary({
   tax,
   taxLabel = "Tax",
   total,
+  currency,
   className,
 }: PurchaseOrderTotalsSummaryProps) {
   return (
     <div className={cn("space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4", className)}>
-      <Row label="Subtotal" value={subtotal} />
-      {tax != null && <Row label={taxLabel} value={tax} />}
+      <Row label="Subtotal" value={subtotal} currency={currency} />
+      {tax != null && <Row label={taxLabel} value={tax} currency={currency} />}
       <div className="h-px bg-zinc-800" />
-      <Row label="Total" value={total} emphasized />
+      <Row label="Total" value={total} currency={currency} emphasized />
     </div>
   );
 }
 
-function Row({ label, value, emphasized }: { label: string; value: number; emphasized?: boolean }) {
+function Row({
+  label,
+  value,
+  currency,
+  emphasized,
+}: {
+  label: string;
+  value: number;
+  currency?: string | null;
+  emphasized?: boolean;
+}) {
   return (
     <div className="flex items-center justify-between">
       <span className={cn("text-sm", emphasized ? "font-medium text-white" : "text-zinc-400")}>{label}</span>
@@ -36,17 +50,8 @@ function Row({ label, value, emphasized }: { label: string; value: number; empha
           emphasized ? "text-base font-semibold text-white" : "text-sm text-zinc-300"
         )}
       >
-        {formatCurrency(value)}
+        {formatMoney(value, currency)}
       </span>
     </div>
   );
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

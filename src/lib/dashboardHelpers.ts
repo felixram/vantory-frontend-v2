@@ -1,3 +1,5 @@
+import { formatMoney } from "@/lib/formatMoney";
+
 // Premium cyan-centric palette with complementary accents
 export const CHART_COLORS = [
   "#22d3ee", // cyan-400 - primary
@@ -16,11 +18,11 @@ export function getChartColor(index: number, categoryName?: string): string {
   return CHART_COLORS[index % CHART_COLORS.length]!;
 }
 
-export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
+/**
+ * Headline money figure (no cents), e.g. dashboard KPIs and report totals.
+ * Pass the relevant currency — the tenant default for internal figures, or
+ * a specific entity's currency — defaults to USD when unknown.
+ */
+export function formatCurrency(value: number, currency: string = "USD"): string {
+  return formatMoney(value, currency, { whole: true });
 }

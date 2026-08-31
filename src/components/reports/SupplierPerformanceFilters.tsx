@@ -17,6 +17,8 @@ const PERIODS = [
 interface SupplierPerformanceFiltersProps {
   period: string;
   location: string;
+  currency: string;
+  availableCurrencies: string[];
   /** When set, the sidebar has a location locked — show that instead of the Locations picker. */
   lockedLocationName?: string | null;
 }
@@ -27,19 +29,26 @@ interface SupplierPerformanceFiltersProps {
  * the same "quarter" window server-side — the labels implied more precision
  * than the API actually offered.
  */
-export function SupplierPerformanceFilters({ period, location, lockedLocationName }: SupplierPerformanceFiltersProps) {
+export function SupplierPerformanceFilters({
+  period,
+  location,
+  currency,
+  availableCurrencies,
+  lockedLocationName,
+}: SupplierPerformanceFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { isElevated } = useAuth();
   const { locations } = useLocations();
 
-  function updateParams(next: { period?: string; location?: string }) {
+  function updateParams(next: { period?: string; location?: string; currency?: string }) {
     const params = new URLSearchParams({
       ...(period && { period }),
       ...(location && { location }),
+      ...(currency && { currency }),
       ...next,
     });
-    for (const key of ["period", "location"]) {
+    for (const key of ["period", "location", "currency"]) {
       if (!params.get(key)) params.delete(key);
     }
     router.replace(`${pathname}?${params.toString()}`);
@@ -61,6 +70,15 @@ export function SupplierPerformanceFilters({ period, location, lockedLocationNam
           </button>
         ))}
       </div>
+
+      {availableCurrencies.length > 1 && (
+        <FilterSelect
+          label="Currency"
+          value={currency}
+          options={availableCurrencies.map((c) => ({ id: c, name: c }))}
+          onChange={(id) => updateParams({ currency: id })}
+        />
+      )}
 
       {isElevated &&
         (lockedLocationName ? (

@@ -11,13 +11,14 @@ type Period = "week" | "month" | "quarter" | "year";
 const VALID_PERIODS = new Set<Period>(["week", "month", "quarter", "year"]);
 
 interface SupplierPerformancePageProps {
-  searchParams: Promise<{ period?: string; location?: string }>;
+  searchParams: Promise<{ period?: string; location?: string; currency?: string }>;
 }
 
 export default async function SupplierPerformancePage({ searchParams }: SupplierPerformancePageProps) {
   const params = await searchParams;
   const period: Period = VALID_PERIODS.has(params.period as Period) ? (params.period as Period) : "month";
   const location = params.location ?? "";
+  const currency = params.currency ?? "";
   const lockedLocationId = await getSelectedLocationId();
   const effectiveLocationId = lockedLocationId ?? location;
 
@@ -50,6 +51,7 @@ export default async function SupplierPerformancePage({ searchParams }: Supplier
     [data, lockedLocationName] = await Promise.all([
       trpc.report.supplierPerformance.query({
         location_id: effectiveLocationId || undefined,
+        currency: currency || undefined,
         period,
         limit: 500,
       }),
@@ -106,9 +108,21 @@ export default async function SupplierPerformancePage({ searchParams }: Supplier
         </div>
       </div>
 
-      <SupplierPerformanceFilters period={period} location={location} lockedLocationName={lockedLocationName} />
+      <SupplierPerformanceFilters
+        period={period}
+        location={location}
+        currency={currency || data.currency}
+        availableCurrencies={data.available_currencies}
+        lockedLocationName={lockedLocationName}
+      />
 
-      <SupplierPerformanceTable rows={rows} />
+      {data.excluded_count > 0 && (
+        <p className="text-xs text-amber-400/80">
+          {data.excluded_count} order{data.excluded_count === 1 ? "" : "s"} in other currencies not shown.
+        </p>
+      )}
+
+      <SupplierPerformanceTable rows={rows} currency={data.currency} />
     </div>
   );
 }

@@ -20,7 +20,7 @@ function tierFor(rate: number): { label: string; text: string; ring: string; bg:
   return { label: "Needs Attention", text: "text-rose-400", ring: "ring-rose-500/25", bg: "bg-rose-500/10", bar: "bg-rose-400" };
 }
 
-export function SupplierPerformanceTable({ rows }: { rows: SupplierPerformanceRow[] }) {
+export function SupplierPerformanceTable({ rows, currency }: { rows: SupplierPerformanceRow[]; currency?: string }) {
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 py-16 text-center">
@@ -75,7 +75,7 @@ export function SupplierPerformanceTable({ rows }: { rows: SupplierPerformanceRo
                   <td className={`px-3 font-mono text-xs tabular-nums text-zinc-300 ${CELL}`}>{row.totalOrders}</td>
                   <td className={`px-3 font-mono text-xs tabular-nums text-emerald-400 ${CELL}`}>{row.completedOrders}</td>
                   <td className={`px-3 font-mono text-xs tabular-nums text-rose-400 ${CELL}`}>{row.cancelledOrders}</td>
-                  <td className={`px-3 font-mono text-xs tabular-nums text-zinc-400 ${CELL}`}>{formatCurrency(row.avgOrderValue)}</td>
+                  <td className={`px-3 font-mono text-xs tabular-nums text-zinc-400 ${CELL}`}>{formatCurrency(row.avgOrderValue, currency)}</td>
                   <td className={`px-3 pr-5 ${CELL}`}>
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-full min-w-[50px] overflow-hidden rounded-full bg-zinc-800">

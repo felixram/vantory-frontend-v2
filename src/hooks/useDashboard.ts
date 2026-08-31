@@ -38,6 +38,8 @@ export interface DashboardAlert {
 }
 
 export interface DashboardData {
+  /** Tenant default currency — the valuation-derived KPIs are in this. */
+  currency: string;
   kpis: DashboardKPIs;
   monthlyOrders: MonthlyOrder[];
   categoryDistribution: CategoryDistribution[];

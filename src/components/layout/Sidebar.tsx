@@ -84,6 +84,10 @@ const taxRatesLink: NavLink = { href: "/tax-rates", label: "Tax Rates", icon: Pe
 // something a USER account should browse to even read-only.
 const usersLink: NavLink = { href: "/users", label: "Users", icon: Users };
 
+// Organization-wide settings (currently just default currency) —
+// tenant.updateSettings is strict-ADMIN + the page redirects non-admins.
+const settingsLink: NavLink = { href: "/settings", label: "Settings", icon: SlidersHorizontal };
+
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
 // all adminProcedure. Non-elevated users only ever see "Count" (the tally
 // screen) as a flat link — Review/Setup would just be empty/forbidden pages
@@ -222,7 +226,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
-        if (link.href === "/reports") return isAdmin ? [link, taxRatesLink, usersLink] : [taxRatesLink, usersLink];
+        if (link.href === "/reports") return isAdmin ? [link, taxRatesLink, usersLink, settingsLink] : [taxRatesLink, usersLink];
         return [link];
       })
     : baseNavLinks.filter((link) => link.href !== "/reports");

@@ -2,12 +2,15 @@
 
 import { Trash2 } from "lucide-react";
 import type { ProductPickerItem } from "./ProductPicker";
+import { formatMoney } from "@/lib/formatMoney";
 
 interface CreatePurchaseOrderItemsTableProps {
   items: ProductPickerItem[];
   onChangeQty: (productId: string, qty: number) => void;
   onChangeUnitPrice: (productId: string, unitPrice: number) => void;
   onRemove: (productId: string) => void;
+  /** ISO 4217 code (null = tenant default / USD). */
+  currency?: string | null;
   disabled?: boolean;
 }
 
@@ -22,8 +25,10 @@ export function CreatePurchaseOrderItemsTable({
   onChangeQty,
   onChangeUnitPrice,
   onRemove,
+  currency,
   disabled,
 }: CreatePurchaseOrderItemsTableProps) {
+  const formatCurrency = (value: number) => formatMoney(value, currency);
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-zinc-800 p-8 text-center">
@@ -100,13 +105,4 @@ export function CreatePurchaseOrderItemsTable({
       </table>
     </div>
   );
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
 }

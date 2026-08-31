@@ -12,7 +12,7 @@ export interface POSummaryRow {
 const HEAD_CELL = "overflow-hidden py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500";
 const CELL = "py-3";
 
-export function POSummaryTable({ rows }: { rows: POSummaryRow[] }) {
+export function POSummaryTable({ rows, currency }: { rows: POSummaryRow[]; currency?: string }) {
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 py-16 text-center">
@@ -53,7 +53,7 @@ export function POSummaryTable({ rows }: { rows: POSummaryRow[] }) {
                   <PurchaseOrderStatusBadge status={row.status} />
                 </td>
                 <td className={`px-3 font-mono text-xs tabular-nums text-zinc-300 ${CELL}`}>{row.orderCount}</td>
-                <td className={`px-3 pr-5 font-mono text-xs tabular-nums text-zinc-300 ${CELL}`}>{formatCurrency(row.totalValue)}</td>
+                <td className={`px-3 pr-5 font-mono text-xs tabular-nums text-zinc-300 ${CELL}`}>{formatCurrency(row.totalValue, currency)}</td>
               </tr>
             ))}
           </tbody>

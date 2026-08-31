@@ -45,7 +45,7 @@ export default async function ReportsPage() {
   let lowStock;
   let supplierPerf;
   let poSummary;
-  let valuation: { total_value: number } | null = null;
+  let valuation: { total_value: number; currency?: string } | null = null;
   try {
     [lowStock, supplierPerf, poSummary, valuation] = await Promise.all([
       trpc.report.lowStockReport.query({ location_id: lockedLocationId ?? undefined, limit: 1 }),
@@ -122,7 +122,7 @@ export default async function ReportsPage() {
             title="Inventory Valuation"
             description="Total inventory value"
             icon={Gem}
-            metricValue={formatCurrency(valuation.total_value)}
+            metricValue={formatCurrency(valuation.total_value, valuation.currency)}
             metricLabel="Total Value"
             valueClassName="text-emerald-400"
           />

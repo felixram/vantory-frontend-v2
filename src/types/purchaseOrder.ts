@@ -28,6 +28,7 @@ export interface PurchaseOrderListItem {
   id: string;
   po_number: string;
   status: PurchaseOrderStatus;
+  currency: string | null;
   is_unlocked: boolean;
   createdAt: string | Date;
   itemsCount: number;
