@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Mail, Loader2 } from "lucide-react";
 import {
@@ -19,10 +20,10 @@ interface EmailSupplierDialogProps {
 }
 
 /**
- * `generateEmail` is a template generator only — there is no send-email
- * endpoint. This dialog surfaces the generated To/Subject/HTML body for the
- * user to copy or hand off to their own mail client (mailto: link, body
- * omitted since mailto doesn't support HTML).
+ * `generateEmail` returns a plain-text order request (items + where to ship
+ * + a reference number — no pricing, supplier block, or internal status).
+ * The user edits the subject/body here, then "Open in Mail Client" hands
+ * everything to a `mailto:` link so their own mail app composes the message.
  */
 export function EmailSupplierDialog({ open, onOpenChange, purchaseOrderId }: EmailSupplierDialogProps) {
   const { data, isLoading, isError, error } = trpc.purchaseOrder.generateEmail.useQuery(
@@ -30,13 +31,29 @@ export function EmailSupplierDialog({ open, onOpenChange, purchaseOrderId }: Ema
     { enabled: open }
   );
 
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+
+  // Seed the editable fields once the template loads. Keyed on the template
+  // identity (order id) so reopening for a different PO re-seeds, but the
+  // user's edits survive a background refetch of the same PO.
+  useEffect(() => {
+    if (data) {
+      setSubject(data.subject);
+      setBody(data.body);
+    }
+  }, [data?.metadata.order_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function handleCopy() {
-    if (!data) return;
-    navigator.clipboard.writeText(data.body).then(
-      () => toast.success("Email HTML copied to clipboard"),
+    navigator.clipboard.writeText(body).then(
+      () => toast.success("Message copied to clipboard"),
       () => toast.error("Failed to copy to clipboard")
     );
   }
+
+  const mailtoHref = data?.to
+    ? `mailto:${encodeURIComponent(data.to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    : undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -50,7 +67,7 @@ export function EmailSupplierDialog({ open, onOpenChange, purchaseOrderId }: Ema
             <DialogTitle>Email Supplier</DialogTitle>
           </div>
           <DialogDescription className="pt-1">
-            An automated template — review before sending. Copy the HTML or open it in your mail client.
+            Review and tweak the message, then open it in your mail client to send.
           </DialogDescription>
         </DialogHeader>
 
@@ -70,19 +87,23 @@ export function EmailSupplierDialog({ open, onOpenChange, purchaseOrderId }: Ema
               <input
                 readOnly
                 value={data.to || "No email on file for this supplier"}
-                className="h-9 w-full rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 text-sm text-zinc-300 outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 text-sm text-zinc-400 outline-none"
               />
               <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">Subject</span>
               <input
-                readOnly
-                value={data.subject}
-                className="h-9 w-full rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 text-sm text-zinc-300 outline-none"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="h-9 w-full rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 text-sm text-zinc-200 outline-none transition-colors focus:border-cyan-500/50"
               />
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-zinc-800">
-              <iframe srcDoc={data.body} sandbox="" title="Email preview" className="h-80 w-full bg-white" />
-            </div>
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={14}
+              spellCheck
+              className="w-full resize-y rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 font-mono text-sm leading-relaxed text-zinc-200 outline-none transition-colors focus:border-cyan-500/50"
+            />
           </div>
         ) : null}
 
@@ -94,11 +115,11 @@ export function EmailSupplierDialog({ open, onOpenChange, purchaseOrderId }: Ema
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Copy className="h-4 w-4" />
-            Copy HTML
+            Copy
           </button>
-          {data?.to ? (
+          {mailtoHref ? (
             <a
-              href={`mailto:${data.to}?subject=${encodeURIComponent(data.subject)}`}
+              href={mailtoHref}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-cyan-500/20 transition-opacity duration-150 hover:opacity-90"
             >
               <Mail className="h-4 w-4" />
