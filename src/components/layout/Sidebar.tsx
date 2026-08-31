@@ -84,9 +84,19 @@ const taxRatesLink: NavLink = { href: "/tax-rates", label: "Tax Rates", icon: Pe
 // something a USER account should browse to even read-only.
 const usersLink: NavLink = { href: "/users", label: "Users", icon: Users };
 
-// Organization-wide settings (currently just default currency) —
-// tenant.updateSettings is strict-ADMIN + the page redirects non-admins.
-const settingsLink: NavLink = { href: "/settings", label: "Settings", icon: SlidersHorizontal };
+// Organization-wide settings, grouped: "General" (default currency — strict
+// ADMIN, the page redirects non-admins) + "Tax Rates" (finance config,
+// ADMIN/MANAGER). The parent lights up for any child even though /tax-rates
+// isn't nested under /settings as a route.
+const settingsLink: NavLink = {
+  href: "/settings",
+  label: "Settings",
+  icon: SlidersHorizontal,
+  children: [
+    { href: "/settings", label: "General", icon: SlidersHorizontal },
+    { href: "/tax-rates", label: "Tax Rates", icon: Percent },
+  ],
+};
 
 // getCountsForReview/getCountItems/saveCountSortOrder/generateMagicLink are
 // all adminProcedure. Non-elevated users only ever see "Count" (the tally
@@ -226,7 +236,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         if (link.href === "/purchase-orders") return [link, approvalsLink, invoicesLink];
         if (link.href === "/stock") return [link, stockMovementsLink];
         if (link.href === "/count") return [countLink];
-        if (link.href === "/reports") return isAdmin ? [link, taxRatesLink, usersLink, settingsLink] : [taxRatesLink, usersLink];
+        if (link.href === "/reports") return isAdmin ? [link, usersLink, settingsLink] : [taxRatesLink, usersLink];
         return [link];
       })
     : baseNavLinks.filter((link) => link.href !== "/reports");
@@ -237,15 +247,22 @@ export function Sidebar({ onNavigate }: SidebarProps) {
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
-  // The "Count" parent lights up whenever the path is anywhere under /count
-  // (children decide their own exact-match highlight independently below).
-  const isCountParentActive = pathname === "/count" || pathname.startsWith("/count/");
+  // A child lights on an exact match, plus its own sub-routes — but only
+  // when its href isn't a prefix of a sibling's (so "Perform Count"
+  // (/count) stays dark on /count/review, while "Review Counts"
+  // (/count/review) still lights on /count/review/[sessionId]).
+  const isChildActive = (link: NavLink, href: string) =>
+    pathname === href ||
+    (pathname.startsWith(`${href}/`) &&
+      !(link.children ?? []).some((c) => c.href !== href && c.href.startsWith(`${href}/`)));
 
-  // Children match exactly except Review/Setup, which own their own
-  // sub-routes (e.g. /count/review/[sessionId]) the same way top-level
-  // entries do elsewhere in this sidebar.
-  const isCountChildActive = (href: string) =>
-    href === "/count" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  // A grouped parent lights whenever the path is under its own href or under
+  // any child's href (children may live outside the parent's route, e.g.
+  // Settings > Tax Rates).
+  const isParentActive = (link: NavLink) =>
+    pathname === link.href ||
+    pathname.startsWith(`${link.href}/`) ||
+    (link.children ?? []).some((c) => isChildActive(link, c.href));
 
   function handleNavClick(e: React.MouseEvent) {
     if (!allowNavigation()) {
@@ -287,8 +304,8 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                 <NavParentWithChildren
                   key={link.href}
                   link={link}
-                  parentActive={isCountParentActive}
-                  isChildActive={isCountChildActive}
+                  parentActive={isParentActive(link)}
+                  isChildActive={(href) => isChildActive(link, href)}
                   onNavigate={handleNavClick}
                 />
               );
