@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, List, FolderTree } from "lucide-react";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocations } from "@/hooks/useLocations";
@@ -20,6 +20,7 @@ interface InvoicesFiltersProps {
   search: string;
   status: string;
   location: string;
+  view: string;
   stats?: InvoiceStats;
   /** When set, the sidebar has a location locked — show that instead of the Locations picker. */
   lockedLocationName?: string | null;
@@ -39,24 +40,28 @@ function tabCount(value: InvoiceStatus | "", stats?: InvoiceStats): number | und
   return undefined;
 }
 
-export function InvoicesFilters({ search, status, location, stats, lockedLocationName }: InvoicesFiltersProps) {
+export function InvoicesFilters({ search, status, location, view, stats, lockedLocationName }: InvoicesFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { isElevated } = useAuth();
   const { locations } = useLocations();
   const [searchValue, setSearchValue] = useState(search);
 
-  function updateParams(next: { search?: string; status?: string; location?: string }) {
+  function updateParams(next: { search?: string; status?: string; location?: string; view?: string }) {
     const params = new URLSearchParams({
       ...(search && { search }),
       ...(status && { status }),
       ...(location && { location }),
+      ...(view && { view }),
       ...next,
     });
-    for (const key of ["search", "status", "location"]) {
+    for (const key of ["search", "status", "location", "view"]) {
       if (!params.get(key)) params.delete(key);
     }
+    // A supplier drill-in and a specific page only make sense for one list
+    // scope — a new filter/view should reset both.
     params.delete("page");
+    params.delete("supplier");
     router.replace(`${pathname}?${params.toString()}`);
   }
 
@@ -116,6 +121,8 @@ export function InvoicesFilters({ search, status, location, stats, lockedLocatio
           />
         </div>
 
+        <ViewToggle value={view === "folders" ? "folders" : "list"} onChange={(v) => updateParams({ view: v })} />
+
         {isElevated &&
           (lockedLocationName ? (
             <LocationLockedBadge locationName={lockedLocationName} />
@@ -123,6 +130,32 @@ export function InvoicesFilters({ search, status, location, stats, lockedLocatio
             <FilterSelect label="Locations" value={location} options={locations} onChange={(id) => updateParams({ location: id })} />
           ))}
       </div>
+    </div>
+  );
+}
+
+function ViewToggle({ value, onChange }: { value: "list" | "folders"; onChange: (v: "list" | "folders") => void }) {
+  const options: { value: "list" | "folders"; label: string; Icon: typeof List }[] = [
+    { value: "list", label: "List", Icon: List },
+    { value: "folders", label: "Folders", Icon: FolderTree },
+  ];
+  return (
+    <div className="flex h-10 shrink-0 items-center rounded-xl border border-zinc-800 bg-zinc-900/50 p-1">
+      {options.map(({ value: v, label, Icon }) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onChange(v)}
+          aria-pressed={value === v}
+          className={cn(
+            "flex h-full items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
+            value === v ? "bg-indigo-500/20 text-indigo-300" : "text-zinc-500 hover:text-zinc-300"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      ))}
     </div>
   );
 }

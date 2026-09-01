@@ -14,6 +14,7 @@ export interface InvoiceListItem {
   createdAt: string | Date;
   location_name: string | null;
   invoice_number: string | null;
+  supplier_name?: string | null;
 }
 
 function confidenceStyle(confidence: number) {
@@ -22,7 +23,7 @@ function confidenceStyle(confidence: number) {
   return "bg-red-500/10 text-red-400";
 }
 
-function InvoiceRow({ invoice }: { invoice: InvoiceListItem }) {
+export function InvoiceRow({ invoice }: { invoice: InvoiceListItem }) {
   const confidence = invoice.extraction_confidence != null ? Math.round(Number(invoice.extraction_confidence) * 100) : null;
   const receivedDate = new Date(invoice.received_at || invoice.createdAt);
 

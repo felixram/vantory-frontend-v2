@@ -8,9 +8,11 @@ interface InvoicesPaginationProps {
   search: string;
   status: string;
   location: string;
+  supplier?: string;
+  unmatched?: boolean;
 }
 
-export function InvoicesPagination({ page, totalPages, search, status, location }: InvoicesPaginationProps) {
+export function InvoicesPagination({ page, totalPages, search, status, location, supplier, unmatched }: InvoicesPaginationProps) {
   if (totalPages <= 1) return null;
 
   function hrefForPage(targetPage: number) {
@@ -18,6 +20,8 @@ export function InvoicesPagination({ page, totalPages, search, status, location 
       ...(search && { search }),
       ...(status && { status }),
       ...(location && { location }),
+      ...(supplier && { supplier }),
+      ...(unmatched && { unmatched: "1" }),
       ...(targetPage > 1 && { page: String(targetPage) }),
     });
     const qs = params.toString();

@@ -58,7 +58,7 @@
     "concurrently": "^10.0.4",
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
-    "server-v2": "git+https://github.com/felixram/pantry-backend-v2.git#1a06fee5d04c5e3bf5763d3b76bf1c433e937a8b",
+    "server-v2": "git+https://github.com/felixram/pantry-backend-v2.git#bd505148086b6fbb48e58bad5e919805f1546f4a",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
