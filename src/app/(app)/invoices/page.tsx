@@ -92,7 +92,7 @@ export default async function InvoicesPage({ searchParams }: InvoicesPageProps) 
             Showing {pagination.offset + 1} to {Math.min(pagination.offset + PAGE_SIZE, pagination.total)} of {pagination.total} invoices
           </p>
           <div className="overflow-hidden rounded-2xl border border-indigo-900/30 bg-zinc-900/80">
-            <InvoicesTable invoices={invoices} latestInvoiceId={data.latestInvoiceId} />
+            <InvoicesTable invoices={invoices} />
           </div>
           <InvoicesPagination page={pagination.page} totalPages={pagination.totalPages} search={search} status={status} location={location} />
         </>

@@ -1,16 +1,7 @@
 import Link from "next/link";
-import { Receipt, Calendar, Building2, FileText, MapPin, Sparkles } from "lucide-react";
+import { Receipt, Calendar, Building2, FileText, MapPin } from "lucide-react";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 import { cn } from "@/lib/utils";
-
-function LatestBadge() {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-300 ring-1 ring-inset ring-cyan-500/30">
-      <Sparkles className="h-2.5 w-2.5" />
-      Latest
-    </span>
-  );
-}
 
 export interface InvoiceListItem {
   id: string;
@@ -31,17 +22,14 @@ function confidenceStyle(confidence: number) {
   return "bg-red-500/10 text-red-400";
 }
 
-function InvoiceRow({ invoice, isLatest }: { invoice: InvoiceListItem; isLatest?: boolean }) {
+function InvoiceRow({ invoice }: { invoice: InvoiceListItem }) {
   const confidence = invoice.extraction_confidence != null ? Math.round(Number(invoice.extraction_confidence) * 100) : null;
   const receivedDate = new Date(invoice.received_at || invoice.createdAt);
 
   return (
     <Link
       href={`/invoices/${invoice.id}`}
-      className={cn(
-        "group block border-b border-indigo-900/20 px-4 py-4 transition-all duration-200 hover:bg-indigo-950/20",
-        isLatest && "border-l-2 border-l-cyan-400/70 bg-cyan-500/[0.04]"
-      )}
+      className="group block border-b border-indigo-900/20 px-4 py-4 transition-all duration-200 hover:bg-indigo-950/20"
     >
       {/* Desktop: table grid */}
       <div className="hidden lg:grid flex-1 gap-4" style={{ gridTemplateColumns: "1fr 4fr 3fr 1fr 2fr 1fr" }}>
@@ -66,7 +54,6 @@ function InvoiceRow({ invoice, isLatest }: { invoice: InvoiceListItem; isLatest?
           <div className="min-w-0">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-sm text-zinc-400">{invoice.from_name || invoice.from_email || "Unknown sender"}</span>
-              {isLatest && <LatestBadge />}
             </span>
             {invoice.invoice_number && (
               <span className="block truncate text-[11px] text-zinc-600">Invoice #{invoice.invoice_number}</span>
@@ -119,7 +106,6 @@ function InvoiceRow({ invoice, isLatest }: { invoice: InvoiceListItem; isLatest?
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-medium text-zinc-300">
                 <span className="truncate">{invoice.from_name || invoice.from_email || "Unknown sender"}</span>
-                {isLatest && <LatestBadge />}
               </p>
               {invoice.invoice_number && (
                 <span className="block truncate text-[11px] text-zinc-600 mt-0.5">Invoice #{invoice.invoice_number}</span>
@@ -154,13 +140,7 @@ function InvoiceRow({ invoice, isLatest }: { invoice: InvoiceListItem; isLatest?
   );
 }
 
-export function InvoicesTable({
-  invoices,
-  latestInvoiceId,
-}: {
-  invoices: InvoiceListItem[];
-  latestInvoiceId?: string | null;
-}) {
+export function InvoicesTable({ invoices }: { invoices: InvoiceListItem[] }) {
   return (
     <div className="relative">
       {/* Table Header (desktop only) */}
@@ -178,7 +158,7 @@ export function InvoicesTable({
 
       <div className="divide-y divide-indigo-900/20">
         {invoices.map((invoice) => (
-          <InvoiceRow key={invoice.id} invoice={invoice} isLatest={invoice.id === latestInvoiceId} />
+          <InvoiceRow key={invoice.id} invoice={invoice} />
         ))}
       </div>
     </div>
