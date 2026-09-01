@@ -67,9 +67,15 @@ export function InvoiceMatchEditor({
     PARTIALLY_RECEIVED: " · Partially received",
     RECEIVED: " · Received",
   };
+  // `purchaseOrders` comes back newest-first, so the first RECEIVED one is
+  // the most recently received PO for this supplier — call it out so the
+  // reviewer can tell the just-arrived order from older received ones.
+  const lastReceivedPoId = purchaseOrders.find((po) => po.status === "RECEIVED")?.id;
   const poOptions = purchaseOrders.map((po) => ({
     id: po.id,
-    name: (po.po_number || po.id.slice(0, 8)) + (poStatusLabels[po.status] ?? ""),
+    name:
+      (po.po_number || po.id.slice(0, 8)) +
+      (po.id === lastReceivedPoId ? " · Received (latest)" : poStatusLabels[po.status] ?? ""),
   }));
   const selectedPoStatus = purchaseOrders.find((po) => po.id === poId)?.status;
   // Guarantee the currently-matched PO always resolves to a label, even
