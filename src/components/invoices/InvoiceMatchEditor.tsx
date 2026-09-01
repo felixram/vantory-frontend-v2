@@ -62,7 +62,16 @@ export function InvoiceMatchEditor({
     updateMutation.mutate({ invoiceId, purchaseOrderId: id || null });
   }
 
-  const poOptions = purchaseOrders.map((po) => ({ id: po.id, name: po.po_number || po.id.slice(0, 8) }));
+  const poStatusLabels: Record<string, string> = {
+    ORDERED: "",
+    PARTIALLY_RECEIVED: " · Partially received",
+    RECEIVED: " · Received",
+  };
+  const poOptions = purchaseOrders.map((po) => ({
+    id: po.id,
+    name: (po.po_number || po.id.slice(0, 8)) + (poStatusLabels[po.status] ?? ""),
+  }));
+  const selectedPoStatus = purchaseOrders.find((po) => po.id === poId)?.status;
   // Guarantee the currently-matched PO always resolves to a label, even
   // before the supplier-scoped fetch above has loaded (or if it's since
   // fallen outside that scope) — otherwise the Combobox shows a blank value.
@@ -108,6 +117,12 @@ export function InvoiceMatchEditor({
             isLoading={isLoadingPOs}
           />
           {!matchedPurchaseOrderId && !poId && <p className="mt-1.5 text-xs text-amber-400">No purchase order matched</p>}
+          {poId && selectedPoStatus === "RECEIVED" && (
+            <p className="mt-1.5 text-xs text-zinc-500">
+              This PO is already received. Confirming will record the invoice against it for
+              reconciliation — stock won&apos;t change.
+            </p>
+          )}
           {!matchedPurchaseOrderId && !poId && suggestion && (
             <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-indigo-500/20 bg-indigo-500/5 px-2.5 py-1.5">
               <span className="text-xs text-indigo-300">

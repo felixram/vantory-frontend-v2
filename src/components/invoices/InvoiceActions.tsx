@@ -27,8 +27,8 @@ export function InvoiceActions({ invoiceId, status }: InvoiceActionsProps) {
   const canRetry = status === "FAILED";
 
   const confirmMutation = trpc.invoice.confirm.useMutation({
-    onSuccess: () => {
-      toast.success("Invoice confirmed and stock updated");
+    onSuccess: (result) => {
+      toast.success(result.message ?? "Invoice confirmed");
       setConfirmError(null);
       router.refresh();
     },
