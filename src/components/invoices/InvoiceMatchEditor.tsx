@@ -125,8 +125,9 @@ export function InvoiceMatchEditor({
           {!matchedPurchaseOrderId && !poId && <p className="mt-1.5 text-xs text-amber-400">No purchase order matched</p>}
           {poId && selectedPoStatus === "RECEIVED" && (
             <p className="mt-1.5 text-xs text-zinc-500">
-              This PO is already received. Confirming will record the invoice against it for
-              reconciliation — stock won&apos;t change.
+              This PO is already received. Confirming reconciles it to the invoice — prices and
+              received quantities are corrected, and only the qty difference vs what was already
+              received is applied to stock.
             </p>
           )}
           {!matchedPurchaseOrderId && !poId && suggestion && (
