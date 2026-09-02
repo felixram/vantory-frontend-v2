@@ -15,6 +15,7 @@ interface StockQuickActionsStock {
   productName: string;
   qty: number;
   location_id: string;
+  locationName: string | null;
   baseUnitName: string | null;
   minimumStockLevel: number | null;
   parLevel: number | null;
@@ -112,7 +113,17 @@ export function StockQuickActions({ stock }: StockQuickActionsProps) {
       <AdjustStockDialog
         open={adjustOpen}
         onOpenChange={setAdjustOpen}
-        stock={{ id: stock.id, qty: stock.qty, productId: stock.productId, productName: stock.productName }}
+        stock={{
+          id: stock.id,
+          productId: stock.productId,
+          productName: stock.productName,
+          qty: stock.qty,
+          locationId: stock.location_id || null,
+          locationName: stock.locationName,
+          baseUnitName: stock.baseUnitName,
+          minimumStockLevel: stock.minimumStockLevel,
+          parLevel: stock.parLevel,
+        }}
       />
 
       {isAdmin && (

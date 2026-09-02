@@ -105,7 +105,17 @@ export function StockRowActions({ stock, archived }: StockRowActionsProps) {
           <AdjustStockDialog
             open={adjustOpen}
             onOpenChange={setAdjustOpen}
-            stock={{ id: stock.id, qty: stock.qty, productId: stock.productId!, productName }}
+            stock={{
+              id: stock.id,
+              productId: stock.productId!,
+              productName,
+              qty: stock.qty,
+              locationId: stock.location_id,
+              locationName: stock.location?.name ?? null,
+              baseUnitName: stock.product?.baseUnitName ?? null,
+              minimumStockLevel: stock.minimumStockLevel,
+              parLevel: stock.parLevel,
+            }}
           />
 
           {isAdmin && stock.location_id && (

@@ -110,6 +110,7 @@ export default async function StockDetailPage({ params }: StockDetailPageProps) 
           productName: stock.product?.name ?? "Unknown Product",
           qty: stock.qty,
           location_id: stock.location_id ?? "",
+          locationName: stock.location?.name ?? null,
           baseUnitName,
           minimumStockLevel: stock.minimumStockLevel,
           parLevel: stock.parLevel,

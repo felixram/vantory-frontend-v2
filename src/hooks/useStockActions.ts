@@ -3,6 +3,26 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import type { StockAdjustmentReason } from "@/lib/stockAdjustmentReason";
+
+interface AdjustInput {
+  stock_id: string;
+  mode: "delta" | "set";
+  change_qty?: number;
+  target_qty?: number;
+  reason_code: StockAdjustmentReason;
+  note?: string;
+  unit_name?: string;
+}
+
+function buildAdjustToast(input: AdjustInput): string {
+  const unit = input.unit_name ? ` ${input.unit_name}` : "";
+  if (input.mode === "set") {
+    return `Stock set to ${input.target_qty}${unit}`;
+  }
+  const n = input.change_qty ?? 0;
+  return n >= 0 ? `Added ${n}${unit} to stock` : `Removed ${Math.abs(n)}${unit} from stock`;
+}
 
 /**
  * Single place for every Stock mutation (create, adjust, transfer, set
@@ -58,8 +78,7 @@ export function useStockActions() {
       unit_name?: string;
     }) => withToast(createMutation.mutateAsync(input), "Stock record created"),
 
-    adjust: (input: { stock_id: string; change_qty: number; reason: string; unit_name?: string }) =>
-      withToast(adjustMutation.mutateAsync(input), "Stock adjusted"),
+    adjust: (input: AdjustInput) => withToast(adjustMutation.mutateAsync(input), buildAdjustToast(input)),
 
     transfer: (input: {
       product_id: string;

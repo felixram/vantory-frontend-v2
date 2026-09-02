@@ -2,18 +2,10 @@ import { Boxes } from "lucide-react";
 import type { StockListItem } from "@/types/stock";
 import { StockStatusBadge } from "@/components/stock/StockStatusBadge";
 import { StockRowActions } from "@/components/stock/StockRowActions";
+import { StockQtyCell } from "@/components/stock/StockQtyCell";
 
 const HEAD_CELL = "overflow-hidden py-3 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-500";
 const CELL = "py-3";
-
-/** Qty in `display_unit` when the row has one and a resolved conversion factor (qty is stored in base units), otherwise the raw base-unit qty with the product's base unit name. */
-function formatQty(stock: StockListItem): string {
-  if (stock.display_unit && stock.displayConversionFactor) {
-    const converted = stock.qty / stock.displayConversionFactor;
-    return `${converted} ${stock.display_unit}`;
-  }
-  return stock.product?.baseUnitName ? `${stock.qty} ${stock.product.baseUnitName}` : String(stock.qty);
-}
 
 function formatLevel(value: number | null, baseUnitName: string | null | undefined): string {
   if (value == null) return "—";
@@ -59,7 +51,9 @@ export function StockTable({ stocks, archived }: { stocks: StockListItem[]; arch
                   {stock.location?.name ?? "—"}
                 </span>
               </td>
-              <td className={`px-3 font-mono text-xs text-zinc-300 tabular-nums ${CELL}`}>{formatQty(stock)}</td>
+              <td className={`px-3 font-mono text-xs text-zinc-300 tabular-nums ${CELL}`}>
+                <StockQtyCell stock={stock} archived={archived} />
+              </td>
               <td className={`px-3 ${CELL}`}>
                 <StockStatusBadge status={stock.status} />
               </td>
