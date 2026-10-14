@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, X, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LocalEntry } from "@/lib/inventoryCountDB";
 import { findBaseUnit, findUnit, tryGetFactor } from "@/lib/unitConversion";
@@ -9,6 +9,7 @@ import { findBaseUnit, findUnit, tryGetFactor } from "@/lib/unitConversion";
 interface TallyCardProps {
   entry: LocalEntry;
   onCount: (entryId: string, newQty: number, unit: string | null) => void;
+  onSetPartial: (entryId: string, isPartial: boolean) => void;
 }
 
 interface UnitRow {
@@ -17,7 +18,7 @@ interface UnitRow {
   factor: number;
 }
 
-export function TallyCard({ entry, onCount }: TallyCardProps) {
+export function TallyCard({ entry, onCount, onSetPartial }: TallyCardProps) {
   const counted = entry.counted_qty !== null;
   const displayQty = entry.counted_qty ?? 0;
 
@@ -139,18 +140,26 @@ export function TallyCard({ entry, onCount }: TallyCardProps) {
     submitMixedTotal(updated);
   };
 
+  const statusBorder = entry.is_partial
+    ? "border-amber-500/30 bg-amber-500/[0.05]"
+    : counted
+      ? "border-emerald-500/30 bg-emerald-500/[0.05]"
+      : "border-zinc-800 bg-zinc-900/50";
+
   return (
-    <div
-      className={cn(
-        "relative flex flex-col gap-4 rounded-2xl border p-5 transition-all duration-300",
-        counted ? "border-emerald-500/30 bg-emerald-500/[0.05]" : "border-zinc-800 bg-zinc-900/50",
-      )}
-    >
-      {/* Counted badge */}
-      {counted && (
-        <div className="absolute right-4 top-4 flex h-6 items-center rounded-full bg-emerald-500/20 px-2.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Counted</span>
+    <div className={cn("relative flex flex-col gap-4 rounded-2xl border p-5 transition-all duration-300", statusBorder)}>
+      {/* Status badge */}
+      {entry.is_partial ? (
+        <div className="absolute right-4 top-4 flex h-6 items-center gap-1 rounded-full bg-amber-500/20 px-2.5">
+          <AlertTriangle className="h-3 w-3 text-amber-400" />
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Partial</span>
         </div>
+      ) : (
+        counted && (
+          <div className="absolute right-4 top-4 flex h-6 items-center rounded-full bg-emerald-500/20 px-2.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Counted</span>
+          </div>
+        )
       )}
 
       {/* Product info */}
@@ -254,7 +263,7 @@ export function TallyCard({ entry, onCount }: TallyCardProps) {
             <div
               className={cn(
                 "text-5xl font-bold tabular-nums transition-colors duration-200",
-                counted ? "text-emerald-400" : "text-white",
+                entry.is_partial ? "text-amber-400" : counted ? "text-emerald-400" : "text-white",
               )}
             >
               {displayQty}
@@ -301,6 +310,35 @@ export function TallyCard({ entry, onCount }: TallyCardProps) {
             +
           </button>
         </div>
+      )}
+
+      {/* "Not done yet" toggle — only meaningful once there's a provisional
+          number on the card (tapping this before counting anything is a
+          no-op either way). Pure tap, no typing — this is the one new
+          interaction: flag the item instead of guessing whether a number
+          is final. */}
+      {counted && !mixedMode && (
+        <button
+          onClick={() => onSetPartial(entry.id, !entry.is_partial)}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium transition-colors touch-manipulation",
+            entry.is_partial
+              ? "bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
+              : "bg-zinc-800 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-300",
+          )}
+        >
+          {entry.is_partial ? (
+            <>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Mark fully counted
+            </>
+          ) : (
+            <>
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Not done yet — more to count
+            </>
+          )}
+        </button>
       )}
     </div>
   );

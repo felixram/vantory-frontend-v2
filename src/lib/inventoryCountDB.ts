@@ -18,6 +18,10 @@ export interface LocalEntry {
   available_units: string[];
   // Conversion factor data for available units
   unit_conversions?: Array<{ unit_name: string; conversion_factor: number; is_base_unit: boolean }>;
+  // True = counter explicitly flagged "not done yet, more to count" —
+  // distinct from counted_qty being null (never touched, an accepted
+  // skip). Blocks session completion until resolved.
+  is_partial: boolean;
   // Sync state: true = has local changes not yet confirmed by server
   dirty: boolean;
   last_synced_at: string | null;
@@ -32,7 +36,10 @@ export interface LocalSession {
 }
 
 const DB_NAME = "vantory-inventory-count";
-const DB_VERSION = 1;
+// Stays at 2 (bumped once already during this feature's development) —
+// `idb` throws if a browser that already upgraded to 2 is asked to reopen
+// at a lower version, so this never decrements once shipped.
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -49,10 +56,18 @@ function getDb() {
             store.createIndex("by_session", "session_id", { unique: false });
           }
         }
+        // v2 only added fields to existing entry records (is_partial, and
+        // briefly areas/areasDirty during this feature's development) — no
+        // object-store shape change, so there's nothing to do here.
       },
     });
   }
   return dbPromise;
+}
+
+/** Back-fills is_partial on records written before it existed. */
+function withDefaults(entry: LocalEntry): LocalEntry {
+  return { ...entry, is_partial: entry.is_partial ?? false };
 }
 
 export async function saveSession(session: LocalSession): Promise<void> {
@@ -74,19 +89,27 @@ export async function saveEntries(entries: LocalEntry[]): Promise<void> {
 
 export async function getEntriesForSession(sessionId: string): Promise<LocalEntry[]> {
   const db = await getDb();
-  return db.getAllFromIndex("entries", "by_session", sessionId);
+  const all = await db.getAllFromIndex("entries", "by_session", sessionId);
+  return all.map(withDefaults);
 }
 
 export async function updateEntryCount(entryId: string, counted_qty: number, unit: string | null): Promise<void> {
   const db = await getDb();
   const entry = await db.get("entries", entryId);
   if (!entry) return;
-  await db.put("entries", { ...entry, counted_qty, unit, dirty: true });
+  await db.put("entries", { ...withDefaults(entry), counted_qty, unit, dirty: true });
+}
+
+/** Sets is_partial without touching counted_qty/unit — the "not done yet" toggle. */
+export async function updateEntryPartialFlag(entryId: string, is_partial: boolean): Promise<void> {
+  const db = await getDb();
+  const entry = await db.get("entries", entryId);
+  if (!entry) return;
+  await db.put("entries", { ...withDefaults(entry), is_partial, dirty: true });
 }
 
 export async function getDirtyEntries(sessionId: string): Promise<LocalEntry[]> {
-  const db = await getDb();
-  const all = await db.getAllFromIndex("entries", "by_session", sessionId);
+  const all = await getEntriesForSession(sessionId);
   return all.filter((e) => e.dirty);
 }
 
@@ -96,7 +119,7 @@ export async function markEntriesSynced(entryIds: string[], syncedAt: string): P
   for (const id of entryIds) {
     const entry = await tx.store.get(id);
     if (entry) {
-      await tx.store.put({ ...entry, dirty: false, last_synced_at: syncedAt });
+      await tx.store.put({ ...withDefaults(entry), dirty: false, last_synced_at: syncedAt });
     }
   }
   await tx.done;

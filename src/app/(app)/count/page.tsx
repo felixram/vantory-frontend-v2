@@ -132,12 +132,15 @@ function InventoryCountContent({
     totalCounted,
     totalItems,
     allCounted,
+    partialEntries,
+    partialCount,
     syncStatus,
     pendingCount,
     isInitializing,
     isStarting,
     isCompleting,
     countItem,
+    setPartialFlag,
     startNewSession,
     completeCount,
     retrySync,
@@ -155,6 +158,7 @@ function InventoryCountContent({
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showOnlyPartial, setShowOnlyPartial] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showBackDialog, setShowBackDialog] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
@@ -218,18 +222,20 @@ function InventoryCountContent({
   }
 
   const isSearching = searchQuery.trim().length > 0;
-  const activeEntries = isSearching
-    ? Array.from(entriesByCategory.values())
-        .flat()
-        .filter((entry) => {
-          const q = searchQuery.toLowerCase();
-          return (
-            entry.product_name.toLowerCase().includes(q) || (entry.product_sku?.toLowerCase().includes(q) ?? false)
-          );
-        })
-    : activeCategory
-      ? (entriesByCategory.get(activeCategory) ?? [])
-      : [];
+  const activeEntries = showOnlyPartial
+    ? partialEntries
+    : isSearching
+      ? Array.from(entriesByCategory.values())
+          .flat()
+          .filter((entry) => {
+            const q = searchQuery.toLowerCase();
+            return (
+              entry.product_name.toLowerCase().includes(q) || (entry.product_sku?.toLowerCase().includes(q) ?? false)
+            );
+          })
+      : activeCategory
+        ? (entriesByCategory.get(activeCategory) ?? [])
+        : [];
 
   // Note: completeSession (submission) never actually updates stock — that
   // only happens on manager approval — so there's no "suggested POs" prompt
@@ -426,7 +432,10 @@ function InventoryCountContent({
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              if (e.target.value) setShowOnlyPartial(false);
+            }}
             placeholder="Search products..."
             className="w-full rounded-lg border border-zinc-800 bg-zinc-900/80 py-2 pl-9 pr-9 text-base text-white placeholder:text-zinc-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
           />
@@ -440,8 +449,8 @@ function InventoryCountContent({
           )}
         </div>
 
-        {/* Category nav — hidden while searching */}
-        {categories.length > 0 && !isSearching && (
+        {/* Category nav — hidden while searching or filtered to partial items */}
+        {categories.length > 0 && !isSearching && !showOnlyPartial && (
           <div className="mt-3">
             <CategoryNav
               categories={categories}
@@ -463,11 +472,38 @@ function InventoryCountContent({
         </div>
       )}
 
+      {/* Partial-items banner — the whole point of this feature: make it
+          impossible to forget an item you started counting across storage
+          spots but never finished. Persistent (not auto-dismissed) and
+          blocks Complete Count below until resolved. */}
+      {partialCount > 0 && (
+        <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 flex-shrink-0 text-amber-400" />
+            <p className="text-sm text-amber-300">
+              {partialCount} item{partialCount === 1 ? "" : "s"} partially counted — finish or mark{" "}
+              {partialCount === 1 ? "it" : "them"} done before completing.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowOnlyPartial((v) => !v)}
+            className="flex-shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/30"
+          >
+            {showOnlyPartial ? "Show all" : "View"}
+          </button>
+        </div>
+      )}
+
       {/* Tally cards */}
       <div className="flex-1 space-y-3 px-4 py-4">
         {activeEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            {isSearching ? (
+            {showOnlyPartial ? (
+              <>
+                <CheckCircle2 className="mb-3 h-10 w-10 text-emerald-500" />
+                <p className="text-sm text-zinc-500">No partially-counted items</p>
+              </>
+            ) : isSearching ? (
               <>
                 <Search className="mb-3 h-10 w-10 text-zinc-600" />
                 <p className="text-sm text-zinc-500">No products matching &quot;{searchQuery}&quot;</p>
@@ -480,7 +516,9 @@ function InventoryCountContent({
             )}
           </div>
         ) : (
-          activeEntries.map((entry) => <TallyCard key={entry.id} entry={entry} onCount={countItem} />)
+          activeEntries.map((entry) => (
+            <TallyCard key={entry.id} entry={entry} onCount={countItem} onSetPartial={setPartialFlag} />
+          ))
         )}
       </div>
 

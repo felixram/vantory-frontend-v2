@@ -7,6 +7,7 @@ import {
   saveEntries,
   getEntriesForSession,
   updateEntryCount,
+  updateEntryPartialFlag,
   getDirtyEntries,
   markEntriesSynced,
   clearSessionData,
@@ -72,6 +73,7 @@ export function useInventoryCount(locationId?: string) {
       expected_qty: number;
       counted_qty: number | null;
       unit?: string | null;
+      is_partial?: boolean;
       last_synced_at: Date | string | null;
       product: {
         name: string;
@@ -97,6 +99,7 @@ export function useInventoryCount(locationId?: string) {
       unit: e.unit ?? e.product?.defaultUnit ?? e.product?.unit?.[0] ?? null,
       available_units: e.product?.unit ?? [],
       unit_conversions: e.product?.unitConversions ?? undefined,
+      is_partial: e.is_partial ?? false,
       dirty: false,
       last_synced_at: e.last_synced_at ? new Date(e.last_synced_at).toISOString() : null,
     }));
@@ -121,6 +124,7 @@ export function useInventoryCount(locationId?: string) {
         product_id: string;
         expected_qty: number;
         counted_qty: number | null;
+        is_partial?: boolean;
         last_synced_at: Date | string | null;
         product: {
           name: string;
@@ -209,23 +213,32 @@ export function useInventoryCount(locationId?: string) {
     if (!currentSession || !isOnlineRef.current) return;
 
     const dirty = await getDirtyEntries(currentSession.id);
-    if (dirty.length === 0) return;
+    // bulkUpdateEntries requires a concrete counted_qty per row — an entry
+    // marked dirty with counted_qty still null has nothing valid to send
+    // yet (shouldn't happen via the UI today, since the partial toggle only
+    // shows once something's been counted, but don't silently drop it if
+    // it ever does: leave it dirty rather than mark it synced).
+    const sendable = dirty.filter((e) => e.counted_qty !== null);
+    if (sendable.length === 0) return;
 
     setSyncStatus("syncing");
     try {
       const result = await bulkUpdateMutation.mutateAsync({
         session_id: currentSession.id,
-        updates: dirty
-          .filter((e) => e.counted_qty !== null)
-          .map((e) => ({ entry_id: e.id, counted_qty: e.counted_qty!, unit: e.unit ?? undefined })),
+        updates: sendable.map((e) => ({
+          entry_id: e.id,
+          counted_qty: e.counted_qty!,
+          unit: e.unit ?? undefined,
+          is_partial: e.is_partial,
+        })),
       });
       const syncedAtStr = new Date(result.syncedAt).toISOString();
       await markEntriesSynced(
-        dirty.map((e) => e.id),
+        sendable.map((e) => e.id),
         syncedAtStr,
       );
       setSyncStatus("saved");
-      setPendingCount(0);
+      setPendingCount(dirty.length - sendable.length);
     } catch {
       setSyncStatus("error");
     }
@@ -269,6 +282,26 @@ export function useInventoryCount(locationId?: string) {
       if (typeof navigator !== "undefined" && navigator.vibrate) {
         navigator.vibrate(50);
       }
+
+      const currentSession = sessionRef.current;
+      if (currentSession) {
+        const dirty = await getDirtyEntries(currentSession.id);
+        setPendingCount(dirty.length);
+      }
+
+      setSyncStatus(isOnlineRef.current ? "idle" : "offline");
+      scheduleSyncDebounced();
+    },
+    [scheduleSyncDebounced],
+  );
+
+  // "Not done yet" / "Mark fully counted" toggle — a pure tap, no typing.
+  // Only meaningful once the card already has a provisional number; the UI
+  // only shows it then, but nothing here enforces that.
+  const setPartialFlag = useCallback(
+    async (entryId: string, isPartial: boolean) => {
+      await updateEntryPartialFlag(entryId, isPartial);
+      setEntries((prev) => prev.map((e) => (e.id === entryId ? { ...e, is_partial: isPartial, dirty: true } : e)));
 
       const currentSession = sessionRef.current;
       if (currentSession) {
@@ -417,7 +450,9 @@ export function useInventoryCount(locationId?: string) {
     const map = new Map<string, { counted: number; total: number }>();
     for (const [cat, catEntries] of entriesByCategory) {
       map.set(cat, {
-        counted: catEntries.filter((e) => e.counted_qty !== null).length,
+        // A partial item isn't "done" yet even though it has a provisional
+        // counted_qty — don't let it read as complete in the category nav.
+        counted: catEntries.filter((e) => e.counted_qty !== null && !e.is_partial).length,
         total: catEntries.length,
       });
     }
@@ -425,14 +460,16 @@ export function useInventoryCount(locationId?: string) {
   }, [entriesByCategory]);
 
   const totalCounted = useMemo(
-    () => entries.filter((e) => e.counted_qty !== null).length,
+    () => entries.filter((e) => e.counted_qty !== null && !e.is_partial).length,
     [entries],
   );
 
-  const allCounted = useMemo(() => totalCounted === entries.length && entries.length > 0, [
-    totalCounted,
-    entries.length,
-  ]);
+  const partialEntries = useMemo(() => entries.filter((e) => e.is_partial), [entries]);
+
+  const allCounted = useMemo(
+    () => totalCounted === entries.length && entries.length > 0,
+    [totalCounted, entries.length],
+  );
 
   return {
     session,
@@ -442,6 +479,8 @@ export function useInventoryCount(locationId?: string) {
     totalCounted,
     totalItems: entries.length,
     allCounted,
+    partialEntries,
+    partialCount: partialEntries.length,
     syncStatus,
     pendingCount,
     isInitializing,
@@ -457,6 +496,7 @@ export function useInventoryCount(locationId?: string) {
     suggestedPOsCreated,
     rejectionReason,
     countItem,
+    setPartialFlag,
     startNewSession,
     completeCount,
     flushDirtyEntries,
