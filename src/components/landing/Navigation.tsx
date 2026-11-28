@@ -6,9 +6,7 @@ import { Show } from "@clerk/nextjs";
 import { Menu, X, ChevronRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
-const navLinks = [
-  { label: "Features", href: "#features" },
-];
+const navLinks: { label: string; href: string }[] = [];
 
 export function Navigation() {
   const { user } = useAuth();

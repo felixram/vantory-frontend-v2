@@ -91,15 +91,6 @@ export function FeaturesSection() {
           <p className="mb-6 text-sm text-zinc-500">
             Ready to streamline your inventory management?
           </p>
-          <Show when="signed-out">
-            <Link
-              href="/sign-in"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 transition-colors hover:text-cyan-300"
-            >
-              Get started for free
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Show>
           <Show when="signed-in">
             <Link
               href="/dashboard"

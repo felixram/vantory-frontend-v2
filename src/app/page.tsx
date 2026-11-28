@@ -34,11 +34,6 @@ export default function Home() {
                 <span className="text-base font-semibold text-white">Vantory</span>
               </div>
 
-              {/* Links */}
-              <div className="flex items-center gap-6 text-sm">
-                <a href="#features" className="text-zinc-500 transition-colors hover:text-white">Features</a>
-              </div>
-
               {/* Copyright */}
               <p className="text-sm text-zinc-600">
                 © {new Date().getFullYear()} Vantory. All rights reserved.
