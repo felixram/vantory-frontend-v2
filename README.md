@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vantory Web
 
-## Getting Started
+Frontend for **[Vantory](https://govantory.com)**, an inventory and purchasing app for restaurants and small businesses.
 
-First, run the development server:
+**[Try the live demo](https://govantory.com/demo)** (read-only, sample data; no sign-up needed)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Backend API: [`pantry-backend-v2`](https://github.com/felixram/pantry-backend-v2)
+
+---
+
+## Highlights
+
+- **Fully typed from the database to the UI:** tRPC + React Query, so the backend's types reach every component and an API change breaks the build, not the page.
+- **Inventory counts that work offline:** staff open a magic link on their phone, and counts are saved to IndexedDB first, then synced (`src/lib/inventoryCountDB.ts`). A lost signal in a walk-in cooler doesn't lose the count.
+- **Demo mode that never calls the server:** a custom tRPC link answers every request in the browser from sample data (`src/lib/demo/`), so the public demo can't touch real data.
+- **Fast with large catalogs:** product pickers use virtualized lists (TanStack Virtual), and managers can drag and drop the shelf order used in counts (dnd-kit).
+- **Multiple locations:** a location switcher scopes stock, counts and orders.
+
+## Screens
+
+Dashboard · Products · Categories · Suppliers · Locations · Stock and stock movements · Inventory counts and approvals · Purchase orders · Invoices (AI-extracted, person-confirmed) · Reports · Users and roles · Tax rates · Settings
+
+## Tech stack
+
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript
+- **Data:** tRPC 11 client + TanStack React Query 5
+- **Auth:** Clerk
+- **UI:** Tailwind CSS 4, Radix UI, Lucide icons, Sonner toasts, Recharts charts
+- **Forms:** React Hook Form + Zod
+- **Offline:** IndexedDB via `idb`
+
+## Project structure
+
+```
+src/
+  app/(app)/      signed-in pages: dashboard, products, stock, count, invoices…
+  app/count-entry phone counting page opened from a magic link
+  components/     UI grouped by feature, plus shared/ and ui/
+  hooks/          one hook per data concern (useInventoryCount, useStockActions…)
+  lib/            tRPC client, money and unit-conversion helpers, demo mode
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Requires the [API](https://github.com/felixram/pantry-backend-v2) running on port 3030.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+# .env.local
+#   NEXT_PUBLIC_API_URL=http://localhost:3030
+#   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=...
+#   CLERK_SECRET_KEY=...
+npm run dev        # http://localhost:3001
+npm run dev:all    # API and frontend together (expects ../server-v2)
+```
 
-## Learn More
+## How I built it
 
-To learn more about Next.js, take a look at the following resources:
+I manage a restaurant in Brooklyn and built Vantory to replace our paper counts and hand-checked invoices. I used Claude Code as a pair programmer: I wrote the requirements from real restaurant workflows, then reviewed, debugged and tested the generated code before shipping.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built by **Felix Ramirez**: [LinkedIn](https://www.linkedin.com/in/felixramramirez/) · [GitHub](https://github.com/felixram)
