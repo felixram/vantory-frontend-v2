@@ -88,9 +88,6 @@ export function FeaturesSection() {
 
         {/* Bottom CTA */}
         <div className="mt-16 text-center lg:mt-20">
-          <p className="mb-6 text-sm text-zinc-500">
-            Ready to streamline your inventory management?
-          </p>
           <Show when="signed-in">
             <Link
               href="/dashboard"
