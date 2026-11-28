@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
-import { ArrowRight, Sparkles, Package, Play, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight, Sparkles, Package, MapPin, ShieldCheck } from "lucide-react";
 
 const stats = [
   { icon: Package, value: "Unlimited", label: "Products & SKUs", color: "cyan" },
@@ -60,21 +60,6 @@ export function HeroSection() {
 
           {/* CTA buttons */}
           <div className="mt-10 flex flex-col items-center justify-center gap-4 animate-in fade-in slide-in-from-bottom-6 duration-700 sm:flex-row [animation-delay:400ms] [animation-fill-mode:both]">
-            <Show when="signed-out">
-              <Link href="/sign-in">
-                <button className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-600 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-cyan-500/25 transition-all duration-300 hover:shadow-cyan-500/40">
-                  <span className="relative z-10">Start Free Trial</span>
-                  <ArrowRight className="relative z-10 h-5 w-5 transition-transform group-hover:translate-x-1" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-cyan-500 opacity-0 transition-opacity group-hover:opacity-100" />
-                </button>
-              </Link>
-              <Link href="/sign-in">
-                <button className="group flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-8 py-4 text-base font-semibold text-amber-400 transition-all duration-300 hover:border-amber-500/50 hover:bg-amber-500/20">
-                  <Play className="h-5 w-5" />
-                  Try Demo
-                </button>
-              </Link>
-            </Show>
             <Show when="signed-in">
               <Link href="/dashboard">
                 <button className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-600 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-cyan-500/25 transition-all duration-300 hover:shadow-cyan-500/40">

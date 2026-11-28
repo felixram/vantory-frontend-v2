@@ -37,8 +37,6 @@ export default function Home() {
               {/* Links */}
               <div className="flex items-center gap-6 text-sm">
                 <a href="#features" className="text-zinc-500 transition-colors hover:text-white">Features</a>
-                <a href="#pricing" className="text-zinc-500 transition-colors hover:text-white">Pricing</a>
-                <a href="#about" className="text-zinc-500 transition-colors hover:text-white">About</a>
               </div>
 
               {/* Copyright */}

@@ -8,8 +8,6 @@ import { useAuth } from "@/hooks/useAuth";
 
 const navLinks = [
   { label: "Features", href: "#features" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "About", href: "#about" },
 ];
 
 export function Navigation() {
@@ -67,13 +65,6 @@ export function Navigation() {
             <Link href="/sign-in">
               <button className="px-4 py-2 text-sm font-medium text-zinc-400 transition-colors hover:text-white">
                 Sign In
-              </button>
-            </Link>
-            <Link href="/sign-in">
-              <button className="group relative flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition-all duration-300 hover:shadow-cyan-500/30">
-                <span className="relative z-10">Get Started</span>
-                <ChevronRight className="relative z-10 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                <div className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-cyan-500 opacity-0 transition-opacity group-hover:opacity-100" />
               </button>
             </Link>
           </Show>
@@ -139,12 +130,6 @@ export function Navigation() {
               <Link href="/sign-in" onClick={() => setIsMenuOpen(false)}>
                 <button className="w-full rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800">
                   Sign In
-                </button>
-              </Link>
-              <Link href="/sign-in" onClick={() => setIsMenuOpen(false)}>
-                <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-cyan-600 px-4 py-3 text-sm font-semibold text-white">
-                  <Sparkles className="h-4 w-4" />
-                  Get Started Free
                 </button>
               </Link>
             </Show>
