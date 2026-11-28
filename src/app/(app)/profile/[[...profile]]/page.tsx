@@ -5,6 +5,7 @@ import { UserProfile } from "@clerk/nextjs";
 import { UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useDemoMode } from "@/hooks/useDemoMode";
 import { DeleteOrganizationDialog } from "@/components/profile/DeleteOrganizationDialog";
 
 // Mirrors UsersTable.tsx's RoleBadge/StatusBadge — small enough, and used in
@@ -23,6 +24,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function ProfilePage() {
   const { user, isAdmin, isLoading } = useAuth();
+  const isDemoMode = useDemoMode();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   if (isLoading || !user) {
@@ -98,10 +100,20 @@ export default function ProfilePage() {
       {/* Clerk-managed account settings — name/email/avatar, password, MFA,
           active sessions. Not reimplemented locally: name/email/role are a
           webhook-synced read mirror of Clerk, so editing them anywhere but
-          here would just get overwritten on the next sync. */}
-      <div className="[&>div]:w-full [&>div]:max-w-none">
-        <UserProfile routing="path" path="/profile" />
-      </div>
+          here would just get overwritten on the next sync. Skipped
+          entirely in demo mode: there's no real Clerk session behind the
+          demo identity, and <UserProfile/> throws if asked to render
+          without one. */}
+      {isDemoMode ? (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
+          Account settings (name, email, password, MFA) aren&apos;t available in this read-only demo — there&apos;s no
+          real account behind it. Sign up to manage your own.
+        </div>
+      ) : (
+        <div className="[&>div]:w-full [&>div]:max-w-none">
+          <UserProfile routing="path" path="/profile" />
+        </div>
+      )}
 
       {isAdmin && user.tenantName && (
         <div className="overflow-hidden rounded-2xl border border-rose-500/20 bg-zinc-900/50">

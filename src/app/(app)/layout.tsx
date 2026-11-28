@@ -1,23 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { Menu, Sparkles } from "lucide-react";
 import { Toaster } from "sonner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
+import { useDemoMode } from "@/hooks/useDemoMode";
 import { LocationProvider } from "@/hooks/useSelectedLocation";
 
 // Route protection (redirecting an unauthenticated visitor) happens
 // server-side in proxy.ts before this ever renders — no client-side
-// loading/redirect gate needed here anymore.
+// loading/redirect gate needed here anymore. /demo/* is the one exception:
+// proxy.ts marks it public and rewrites it to these same routes, so the
+// banner below is the only visible sign a visitor is in read-only mode.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const isDemoMode = useDemoMode();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <LocationProvider>
       <Toaster theme="dark" richColors position="top-right" />
+      {isDemoMode && (
+        <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-amber-500/15 px-4 py-2 text-center text-xs font-medium text-amber-300 sm:text-sm">
+          <Sparkles className="h-3.5 w-3.5 flex-shrink-0" />
+          <span>You&apos;re viewing a read-only demo with sample data — nothing you do here is saved.</span>
+          <Link href="/sign-in" className="flex-shrink-0 underline underline-offset-2 hover:text-amber-200">
+            Sign up for real
+          </Link>
+        </div>
+      )}
       <div className="flex min-h-screen bg-zinc-950">
         {/* Desktop sidebar — hidden on mobile */}
         <div className="hidden h-screen sticky top-0 md:block">

@@ -2,8 +2,10 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import type { Metadata } from "next";
 import { Work_Sans } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { Providers } from "./providers";
+import { DEMO_MODE_COOKIE } from "@/lib/demo/mode";
 
 const workSans = Work_Sans({
   variable: "--font-work-sans",
@@ -17,11 +19,13 @@ export const metadata: Metadata = {
     "Manage your items, track providers, save orders, and get powerful analytics all in one place.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const isDemoMode = (await cookies()).get(DEMO_MODE_COOKIE)?.value === "1";
+
   return (
     <html lang="en" className={`${workSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-zinc-950 text-white">
@@ -43,7 +47,7 @@ export default function RootLayout({
             },
           }}
         >
-          <Providers>{children}</Providers>
+          <Providers isDemoMode={isDemoMode}>{children}</Providers>
         </ClerkProvider>
       </body>
     </html>
